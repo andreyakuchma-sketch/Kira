@@ -1,0 +1,2001 @@
+name=Game.html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math City Builder 6.0: Ultimate Edition</title>
+    <style>
+        :root {
+            --primary: #4F46E5; --bg: #F3F4F6; --card: #FFFFFF; --text: #1F2937;
+            --success: #10B981; --danger: #EF4444; --accent: #F59E0B; --teacher: #8B5CF6;
+            --road: #6B7280; --residential: #34D399; --industrial: #FCA5A5;
+            --pollution: #78716C; --boss: #DC2626; --resource: #8B4513;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* НОВА ФУНКЦІЯ: ТЕМИ */
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; overflow-y: auto; transition: background-color 0.5s, background-image 0.5s; }
+        body.night-mode { background-color: #111827; color: #E5E7EB; }
+        body.night-mode .container { background: #1F2937; color: #F9FAFB; box-shadow: 0 10px 25px rgba(255,255,255,0.05); }
+        body.night-mode .stats, body.night-mode .city-card { background: #374151; border-color: #4B5563; }
+        body.night-mode h1, body.night-mode h2, body.night-mode h3 { color: #818CF8; }
+        body.night-mode .problem-box { background: #111827; color: #FFF; border-color: #818CF8; }
+        
+        body.theme-cyberpunk { background-color: #0f0c29; background-image: linear-gradient(to right, #24243e, #302b63, #0f0c29); color: #00ffcc; }
+        body.theme-cyberpunk .container { background: #1a1a2e; border: 1px solid #00ffcc; box-shadow: 0 0 15px #00ffcc; color: #fff;}
+        body.theme-medieval { background-color: #3e2723; background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="%235d4037"/></svg>'); color: #d7ccc8; }
+        body.theme-medieval .container { background: #4e342e; border: 2px solid #8d6e63; color: #fff;}
+
+        /* НОВА ФУНКЦІЯ: ПОГОДА */
+        .weather-rain { background-image: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,255,0.2)); }
+        .weather-snow { background-image: linear-gradient(to bottom, rgba(255,255,255,0.1), rgba(255,255,255,0.5)); }
+
+        .container { background: var(--card); padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 1100px; text-align: center; margin-bottom: 30px; transition: 0.3s; }
+        
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        h1, h2, h3 { color: var(--primary); margin-top: 0; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #E5E7EB; border-radius: 8px; font-size: 16px; transition: 0.2s; background: #fff; color: #000; }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #4338CA; transform: translateY(-2px); }
+        button.secondary { background: #9CA3AF; }
+        button.secondary:hover { background: #6B7280; }
+        button.action { background: var(--accent); color: #fff; }
+        button.action:hover { background: #D97706; }
+        button.danger { background: var(--danger); color: #fff; }
+        button.boss { background: var(--boss); font-size: 18px; text-transform: uppercase; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); box-shadow: 0 0 15px var(--boss); } 100% { transform: scale(1); } }
+        
+        /* НОВА ФУНКЦІЯ: АНІМАЦІЇ */
+        @keyframes buildAnim { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .map-cell.new-build { animation: buildAnim 0.5s ease-out; }
+
+        .stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: #EEF2FF; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; border: 2px solid #C7D2FE; color: #000; }
+        .stats-ext { background: #FEF3C7; border-color: #FDE68A; margin-top: -10px; font-size: 14px; }
+        .problem-box { font-size: 32px; margin: 20px 0; font-weight: bold; letter-spacing: 1px; color: var(--text); background: #F9FAFB; padding: 15px; border-radius: 8px; border: 2px dashed var(--primary); transition: all 0.3s; }
+        .boss-box { border-color: var(--boss); background: #FEF2F2; color: var(--boss); text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        .message { margin-top: 15px; font-weight: bold; min-height: 24px; }
+        
+        .shop-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 15px; max-height: 350px; overflow-y: auto; }
+        .shop-item { border: 2px solid #E5E7EB; padding: 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; background: #fff; display: flex; flex-direction: column; align-items: center; color: #000; position: relative; }
+        .shop-item:hover { border-color: var(--primary); transform: scale(1.05); z-index: 5; }
+        .shop-item .cost { font-weight: bold; color: var(--accent); margin-top: 5px; font-size: 14px; }
+        .locked-item { opacity: 0.5; filter: grayscale(100%); pointer-events: none; }
+
+        .skyline-map { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; background: #D1D5DB; padding: 5px; border-radius: 8px; margin: 20px auto; width: 100%; max-width: 760px; aspect-ratio: 1; border: 4px solid #4B5563; }
+        .map-cell { background: #A7F3D0; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: crosshair; position: relative; transition: 0.1s; }
+        .map-cell:hover { opacity: 0.8; border: 2px solid white; z-index: 10; }
+        
+        .cell-road { background: var(--road) !important; color: white; font-size: 12px; }
+        .cell-residential { background: var(--residential) !important; }
+        .cell-residential-2 { background: #059669 !important; font-size: 20px; } 
+        .cell-residential-3 { background: #064E3B !important; font-size: 26px; } /* Рівень 3 */
+        .cell-industrial { background: var(--industrial) !important; }
+        .cell-industrial-2 { background: #991B1B !important; } /* Рівень 2 */
+        .cell-polluted { background: var(--pollution) !important; }
+        .cell-fire { background: #DC2626 !important; animation: pulse 0.5s infinite; }
+        .cell-commercial { background: #FDE68A !important; color:#000; } /* комерційна зона */
+
+        .toolbar { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; justify-content: center; background: #F3F4F6; padding: 10px; border-radius: 8px; color: #000; }
+        .tool-btn { width: auto; flex: 1; min-width: 80px; padding: 8px; font-size: 14px; margin: 0; background: white; color: black; border: 2px solid #D1D5DB; }
+        .tool-btn.active { border-color: var(--primary); background: #EEF2FF; font-weight: bold; }
+
+        .city-card { border: 1px solid #E5E7EB; padding: 15px; margin-bottom: 10px; border-radius: 8px; text-align: left; display: flex; justify-content: space-between; align-items: center; background: #F9FAFB; color: #000; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
+        .badge.public { background: var(--success); }
+        .badge.private { background: var(--danger); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; background: #fff; color: #000; }
+        th, td { border: 1px solid #E5E7EB; padding: 10px; text-align: left; }
+        th { background: var(--teacher); color: white; }
+        
+        .role-switch { display: flex; gap: 10px; margin-bottom: 15px; }
+        .role-switch button { margin: 0; background: #E5E7EB; color: var(--text); }
+        .role-switch button.active-role { background: var(--primary); color: white; }
+
+        .npc-dialog { background: #E0F2FE; border-left: 4px solid #0284C7; padding: 10px; margin: 15px 0; border-radius: 4px; font-style: italic; color: #0369A1; text-align: left; display: flex; align-items: center; gap: 10px; position: relative; }
+        .event-popup { position: fixed; top: 20%; left: 50%; transform: translate(-50%, -20%); background: white; padding: 20px; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border: 4px solid var(--accent); z-index: 1000; text-align: center; color: #000; max-width: 600px; display: none; }
+        .quests-panel { background: #ECFCCB; padding: 10px; border-radius: 8px; margin-top: 10px; text-align: left; border: 1px solid #84CC16; color: #3F6212; font-size: 14px; }
+        
+        /* НОВІ UI ЕЛЕМЕНТИ */
+        .boss-hp-bar { width: 100%; background: #ddd; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden; display: none; }
+        .boss-hp-fill { height: 100%; background: var(--boss); width: 100%; transition: width 0.3s; }
+        .timer-bar { width: 100%; background: #ddd; height: 5px; margin-top: 5px; display: none; }
+        .timer-fill { height: 100%; background: var(--accent); width: 100%; }
+        .achievement-toast { position: fixed; bottom: 20px; right: 20px; background: #F59E0B; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 2000; display: none; animation: fadeIn 0.5s; font-weight: bold; }
+
+        /* Combo banner */
+        .combo-banner { position: fixed; top: 100px; right: 30px; background: rgba(88, 28, 135, 0.95); color: white; padding: 10px 14px; border-radius: 8px; z-index: 1500; display: none; font-weight: bold; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+
+        /* Teacher dashboard styles */
+        .teacher-dashboard { text-align: left; margin-top: 10px; }
+        .teacher-summary { display:flex; gap:10px; flex-wrap:wrap; }
+        .summary-card { background:#fff; padding:10px; border-radius:8px; border:1px solid #E5E7EB; min-width:140px; }
+        .students-list { margin-top: 15px; }
+        .student-row { display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid #eee; align-items:center; gap:10px; }
+        .student-actions button { margin-left:6px; padding:6px 8px; font-size:13px; }
+        .modal { position: fixed; left:50%; top:50%; transform: translate(-50%,-50%); background:white; padding:20px; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.15); z-index:2000; display:none; max-width:90%; width:700px; text-align:left; }
+        .modal h3 { margin-top:0; }
+        .overlay { position: fixed; left:0; top:0; right:0; bottom:0; background: rgba(0,0,0,0.4); z-index:1900; display:none; }
+        .chart-bar { height:8px; background:var(--primary); display:inline-block; vertical-align:middle; border-radius:4px; }
+    </style>
+</head>
+<body>
+
+<div class="achievement-toast" id="achievementToast">🏆 Досягнення розблоковано!</div>
+
+<div class="event-popup" id="eventModal">
+    <h2 id="eventTitle">ПОДІЯ!</h2>
+    <p id="eventDesc">Опис події</p>
+    <div id="eventChoices" style="margin-top:10px;"></div>
+    <button onclick="document.getElementById('eventModal').style.display='none'">Зрозуміло</button>
+</div>
+
+<div class="combo-banner" id="comboBanner">COMBO x1</div>
+
+<div class="container">
+    <div id="authScreen" class="screen active">
+        <h1>Math City 6.0 🏗️</h1>
+        <p>Ultimate Edition: Сюжет, Економіка, Боси та Хардкор!</p>
+        
+        <div class="role-switch">
+            <button id="btnRoleStudent" class="active-role" onclick="setRole('student')">🎓 Я Учень/Мер</button>
+            <button id="btnRoleTeacher" onclick="setRole('teacher')">👨‍🏫 Я Вчитель</button>
+        </div>
+
+        <input type="text" id="usernameInput" placeholder="Ваше ім'я (напр. Kira)">
+        
+        <div id="studentFields">
+            <select id="teacherSelect">
+                <option value="">-- Оберіть свого вчителя --</option>
+            </select>
+            <select id="gradeInput">
+                <option value="1">1 Клас (Додавання та віднімання до 20)</option>
+                <option value="2">2 Клас (Додавання та віднімання до 1000)</option>
+                <option value="3">3 Клас (+, -, *, /)</option>
+                <option value="4">4 Клас (Великі числа, прості рівняння)</option>
+                <option value="5">5 Клас (Рівняння виду ax = b)</option>
+                <option value="6">6 Клас (Рівняння виду ax + b = c)</option>
+                <option value="7">7 Клас (Рівняння виду ax + b = cx + d)</option>
+                <option value="8">8 Клас (Прості квадратні рівняння x² = a)</option>
+                <option value="9">9 Клас (Квадратні рівняння x² + px + q = 0)</option>
+                <option value="10">10 Клас (Показникові рівняння aˣ = b)</option>
+                <option value="11">11 Клас (Логарифми)</option>
+                <option value="12">12 Клас (Похідні та факторіали)</option>
+            </select>
+            <label style="display: block; text-align: left; margin-top: 10px; font-weight: bold; color: var(--danger);">
+                <input type="checkbox" id="hardcoreMode" style="width: auto;"> 💀 Режим "Хардкор" (Одна помилка = втрата грошей)
+            </label>
+        </div>
+
+        <button onclick="loginOrRegister()">Увійти / Зареєструватись</button>
+    </div>
+
+    <div id="mainScreen" class="screen">
+        <h2 id="welcomeText"></h2>
+        <div style="font-size: 12px; text-align: left; margin-bottom: 5px; color: #6B7280;">
+            <span id="storyChapterDisplay">Глава 1: Виживання</span> | 
+            <span id="weatherDisplay">Погода: Ясно ☀️</span> | 
+            <span id="tierBadge" style="font-weight:bold; color:#4B5563;"></span>
+        </div>
+
+        <div class="npc-dialog" id="npcMessage">
+            <span id="npcIcon" style="font-size: 24px;">🧑‍💼</span> 
+            <div><b id="npcName">Радник:</b> <span id="npcText">"Вітаємо, мере! Місто чекає на ваші рішення."</span></div>
+        </div>
+
+        <div class="stats" id="mainStats">
+            <span id="coinsDisplay">💰 0</span>
+            <span id="popDisplay">👥 0</span>
+            <span id="taxDisplay">💸 Податки: +0/день</span>
+            <span id="hapDisplay">😊 100%</span>
+        </div>
+        <div class="stats stats-ext" id="resourceStats">
+            <span id="woodDisplay">🪵 Дерево: 0</span>
+            <span id="stoneDisplay">🪨 Камінь: 0</span>
+            <span id="researchDisplay" style="color:var(--primary);">🧪 Наука: 0</span>
+            <span id="energyDisplay">⚡ Енергія: 0/0</span>
+            <span id="foodDisplay">🍞 Їжа: 0</span>
+            <span id="safetyDisplay">🚓 Безпека: 100%</span>
+        </div>
+        
+        <div class="quests-panel" id="questPanel">
+            <b>Місії:</b> <span id="currentQuest">Вирішити 5 задач</span>
+            <span id="questProgress" style="float:right; font-weight:bold;">0/5</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+            <button class="action" onclick="switchScreen('gameScreen'); generateProblem();">Вирішувати задачі 🧠</button>
+            <button onclick="switchScreen('cityScreen'); updateCityView();">Карта міста (Будувати) 🏙️</button>
+            <button onclick="switchScreen('shopScreen'); updateShop();">Магазин Інвентарю 🛒</button>
+            <button onclick="switchScreen('marketScreen'); updateMarket();" style="background:#0284C7;">Ринок Економіки 📈</button>
+            <button onclick="switchScreen('researchScreen'); updateResearch();" style="background:#047857;">Дерево Технологій 🧪</button>
+            <button onclick="switchScreen('minigameScreen'); startMinigame();" style="background:#E11D48;">Міні-ігри (Швидкість) ⏱️</button>
+            <button onclick="switchScreen('customLevelsScreen'); loadCustomLevels();" style="background:#8B5CF6;">Власні рівні 🧩</button>
+            <button onclick="switchScreen('multiplayerScreen'); loadCityList();" style="background:#059669;">Подорожі / Атаки ⚔️</button>
+            <button onclick="switchScreen('leaderboardScreen'); loadLeaderboard();" style="background:#F59E0B;">Рейтинг Топ-Мерів 🏆</button>
+            <button onclick="switchScreen('settingsScreen');" class="secondary">Налаштування 🎨</button>
+        </div>
+        
+        <button class="secondary" onclick="collectTaxesBtn()" style="margin-top:20px;">Зібрати податки та ресурси 💵</button>
+        <button class="secondary" onclick="logout()">Вийти з акаунта</button>
+        <div id="mainMessage" class="message"></div>
+    </div>
+
+    <div id="settingsScreen" class="screen">
+        <h2>Налаштування Мерії 🎨</h2>
+        <h3>Тема міста</h3>
+        <select id="themeSelect" onchange="changeTheme()">
+            <option value="default">Сучасність (Стандарт)</option>
+            <option value="cyberpunk">Кіберпанк 2077 🌃</option>
+            <option value="medieval">Середньовіччя 🏰</option>
+        </select>
+        <h3>Досягнення 🏆</h3>
+        <ul id="achievementsList" style="text-align: left; font-size: 14px;"></ul>
+        <button class="secondary" onclick="switchScreen('mainScreen')">Повернутися</button>
+    </div>
+
+    <div id="marketScreen" class="screen">
+        <h2>Ринок Економіки 📈</h2>
+        <p>Ціни змінюються щодня!</p>
+        <div class="stats">
+            <span id="marketCoinDisplay">💰 0</span>
+            <span id="marketWoodDisplay">🪵 0</span>
+            <span id="marketStoneDisplay">🪨 0</span>
+        </div>
+        <div style="display:flex; justify-content:space-around; margin-top:20px;">
+            <div style="background:#F3F4F6; padding:15px; border-radius:8px; width:45%; color:#000;">
+                <h3>Продати Дерево</h3>
+                <p>Ціна: <b id="woodPrice">2</b> 💰 / шт</p>
+                <button class="action" onclick="tradeMarket('wood', -10)">Продати 10 🪵</button>
+            </div>
+            <div style="background:#F3F4F6; padding:15px; border-radius:8px; width:45%; color:#000;">
+                <h3>Продати Камінь</h3>
+                <p>Ціна: <b id="stonePrice">5</b> 💰 / шт</p>
+                <button class="action" onclick="tradeMarket('stone', -10)">Продати 10 🪨</button>
+            </div>
+        </div>
+        <button class="secondary" onclick="switchScreen('mainScreen')" style="margin-top:20px;">Повернутися</button>
+        <div class="message" id="marketMessage"></div>
+    </div>
+
+    <div id="researchScreen" class="screen">
+        <h2>Дерево Технологій 🧪</h2>
+        <p>Вирішуйте задачі, щоб отримувати очки науки!</p>
+        <div class="stats"><span id="resPointsDisplay">🧪 Доступно: 0</span></div>
+        <div id="techTreeContainer" style="text-align:left; background:#fff; padding:15px; border-radius:8px; color:#000;">
+            </div>
+        <button class="secondary" onclick="switchScreen('mainScreen')" style="margin-top:20px;">Повернутися</button>
+    </div>
+
+    <div id="minigameScreen" class="screen">
+        <h2>Швидкий Рахунок ⏱️</h2>
+        <p>Виріши якнайбільше задач за 30 секунд!</p>
+        <h1 id="miniTimer" style="color:var(--danger); font-size:48px;">30</h1>
+        <div class="problem-box" id="miniProblem">Натисніть "Старт"</div>
+        <input type="number" id="miniAnswerInput" disabled>
+        <button class="action" id="btnMiniStart" onclick="startMiniTimer()">▶️ СТАРТ</button>
+        <button class="secondary" onclick="endMinigame()" style="margin-top:20px;">Завершити</button>
+        <div class="message" id="miniMessage"></div>
+    </div>
+
+    <div id="gameScreen" class="screen">
+        <h2 id="labTitle">Математична лабораторія 🧠</h2>
+        <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px;">
+            <button class="tool-btn" style="background:#FCD34D;" onclick="useAbility('hint')">💡 Підказка (10💰)</button>
+            <button class="tool-btn" style="background:#8B5CF6; color:white;" onclick="useAbility('double')">✨ Подвійна нагорода (20💰)</button>
+        </div>
+        <div class="timer-bar" id="gameTimerBar"><div class="timer-fill" id="gameTimerFill"></div></div>
+        <div class="problem-box" id="mathProblem">2 + 2 = ?</div>
+        <div id="mcChoices" style="margin-top:8px;"></div>
+        <div class="boss-hp-bar" id="bossHpBar"><div class="boss-hp-fill" id="bossHpFill"></div></div>
+        
+        <input type="number" id="answerInput" placeholder="Введіть x або відповідь">
+        <button class="action" id="btnAnswer" onclick="checkAnswer()">Відповісти</button>
+        <button class="secondary" onclick="switchScreen('mainScreen')">Повернутися</button>
+        <div class="message" id="gameMessage"></div>
+    </div>
+
+    <div id="customLevelsScreen" class="screen">
+        <h2 style="color: #8B5CF6;">Спільнота: Власні рівні 🧩</h2>
+        <p>Створюй рівні для інших та заробляй монети!</p>
+        <div style="background: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 20px; color:#000;">
+            <h3>Створити свій рівень</h3>
+            <input type="text" id="customQuest" placeholder="Завдання (напр. 5 капібар + 2 капібари = ?)">
+            <input type="number" id="customAns" placeholder="Правильна відповідь (число)">
+            <button class="action" onclick="createCustomLevel()">Створити та Отримати КОД</button>
+        </div>
+        <div style="background: #EEF2FF; padding: 15px; border-radius: 8px; color:#000;">
+            <h3>Грати за кодом або назвою</h3>
+            <input type="text" id="playLevelCode" placeholder="Введіть КОД рівня (напр. LVL-123)">
+            <button style="background: #8B5CF6;" onclick="playCustomLevel()">Завантажити рівень</button>
+        </div>
+        <div id="activeCustomLevelArea" style="display:none; margin-top:20px;">
+            <div class="problem-box" id="customLevelProblem"></div>
+            <input type="number" id="customLevelAnswer" placeholder="Ваша відповідь">
+            <button class="action" onclick="checkCustomLevelAnswer()">Відповісти</button>
+        </div>
+        <button class="secondary" onclick="switchScreen('mainScreen')" style="margin-top:20px;">Повернутися</button>
+        <div class="message" id="customLevelMessage"></div>
+    </div>
+
+    <div id="shopScreen" class="screen">
+        <h2>Будівельний Магазин 🛒</h2>
+        <div class="stats"><span id="shopCoinsDisplay">💰 0</span></div>
+        <div class="shop-items" id="shopItemsContainer"></div>
+        <div style="margin-top:10px;">
+            <strong>Спеціальні апгрейди:</strong>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <button class="action" onclick="buyBuildingUpgrade('Школа','Математичний ліцей', 200)">Апгрейд: Школа → Математичний ліцей (200💰)</button>
+                <button class="action" onclick="buyBuildingUpgrade('Завод','Еко-завод', 300)">Апгрейд: Завод → Еко-завод (300💰)</button>
+            </div>
+        </div>
+        <button class="secondary" onclick="switchScreen('mainScreen')">Повернутися</button>
+        <div class="message" id="shopMessage"></div>
+    </div>
+
+    <div id="cityScreen" class="screen">
+        <h2 id="cityMapTitle">Моє Сучасне Місто 🏙️</h2>
+        <div class="stats" style="font-size: 14px;">
+            <span id="mapPop">👥 Жителів: 0</span>
+            <span id="mapEcology">🌳 Еко/Щастя: 100%</span>
+            <span id="mapJobs">💼 Робота: 0/0</span>
+            <span id="mapTraffic">🚦 Трафік: OK</span>
+        </div>
+        
+        <div id="citySettingsAdmin" style="display:none; background: #FEF3C7; padding: 10px; border-radius: 8px; margin-bottom: 10px; color: #000;">
+            <b>Статус міста:</b>
+            <select id="cityAccessMode" onchange="changeCityAccess()">
+                <option value="public">🌍 Публічне (Заходять усі)</option>
+                <option value="private">🔒 Приватне (За запитом)</option>
+            </select>
+            <button onclick="expandMap()" style="background:var(--accent); width:auto; padding:5px 10px; margin-left:10px;">🗺️ Розширити межі (500💰)</button>
+
+            <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+                <label style="font-weight:bold;">Спеціалізація міста:</label>
+                <select id="specializationSelect" onchange="changeSpecialization()" style="width:30%;">
+                    <option value="">(Немає)</option>
+                    <option value="eco">Еко-місто 🌳</option>
+                    <option value="industrial">Індустріальне 🏭</option>
+                    <option value="science">Наукове 🧪</option>
+                </select>
+
+                <label style="font-weight:bold; margin-left:20px;">Рівень складності:</label>
+                <select id="difficultySelect" onchange="changeDifficulty()" style="width:25%;">
+                    <option value="easy">Село (Easy)</option>
+                    <option value="normal">Місто (Normal)</option>
+                    <option value="hard">Мегаполіс (Hard)</option>
+                    <option value="cyber">Кібер-місто (Cyber)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="toolbar" id="buildToolbar">
+            <button class="tool-btn active" onclick="selectTool('pointer', this)">👆 Курсор</button>
+            <button class="tool-btn" onclick="selectTool('road', this)">🛣️ Дорога (5💰)</button>
+            <button class="tool-btn" onclick="selectTool('residential', this)">🏠 Житло (20💰, 2🪵)</button>
+            <button class="tool-btn" onclick="selectTool('commercial', this)">🏬 Комерція (30💰)</button>
+            <button class="tool-btn" onclick="selectTool('industrial', this)">🏭 Завод (50💰, 5🪨)</button>
+            <button class="tool-btn" onclick="selectTool('upgrade', this)" style="background: #34D399; color: white; border: none;">⬆️ Покращити (Будинки/Заводи)</button>
+            <button class="tool-btn" onclick="selectTool('inventory', this)">📦 З Інвентарю</button>
+            <button class="tool-btn danger" onclick="selectTool('bulldozer', this)">🚜 Знести</button>
+        </div>
+        
+        <div id="inventorySelector" style="display:none; margin-bottom: 10px;">
+            <select id="selectedInventoryItem">
+                <option value="">-- Оберіть будівлю з інвентарю --</option>
+            </select>
+        </div>
+
+        <div class="skyline-map" id="cityGridMap"></div>
+        
+        <button class="action" onclick="saveMap()">💾 Зберегти зміни</button>
+        <button class="secondary" onclick="exitCityView()">🚪 Повернутися</button>
+        <div class="message" id="mapMessage"></div>
+    </div>
+
+    <div id="multiplayerScreen" class="screen">
+        <h2 style="color: #059669;">Мережа: Вокзал та Поле Бою ✈️⚔️</h2>
+        <input type="text" id="searchCityInput" placeholder="Введіть назву міста (ім'я мера)..." onkeyup="filterCities()">
+        
+        <div id="requestsPanel" style="display:none; background: #FEF3C7; padding: 15px; border-radius: 8px; margin: 15px 0; color: #000;">
+            <h3>Запити на в'їзд у ваше місто:</h3>
+            <div id="requestsList"></div>
+            <hr>
+            <h3>Ваші жителі (Гості):</h3>
+            <div id="residentsList"></div>
+        </div>
+
+        <div id="citiesListArea" style="margin-top: 20px;"></div>
+        <button class="secondary" onclick="switchScreen('mainScreen')" style="margin-top:20px;">Повернутися додому</button>
+        <div class="message" id="mpMessage"></div>
+    </div>
+
+    <div id="leaderboardScreen" class="screen">
+        <h2 style="color: #F59E0B;">Рейтинг Топ-Мерів 🏆</h2>
+        <table id="leaderboardTable"></table>
+        <button class="secondary" onclick="switchScreen('mainScreen')">Повернутися</button>
+    </div>
+
+    <!-- TEACHER: dashboard and modals -->
+    <div id="teacherScreen" class="screen">
+        <h2>Кабінет вчителя 📊</h2>
+        <p id="teacherWelcomeText"></p>
+
+        <div class="teacher-dashboard" id="teacherDashboard">
+            <div class="teacher-summary" id="teacherSummary">
+                <!-- summary cards inserted dynamically -->
+            </div>
+
+            <div style="margin-top:10px;">
+                <strong>Жива активність:</strong> <span id="liveActivity"></span>
+                <button class="secondary" style="width:auto; display:inline-block; margin-left:10px;" onclick="exportClassCSV()">Експорт CSV</button>
+                <button class="secondary" style="width:auto; display:inline-block; margin-left:10px;" onclick="openAssignmentModal()">Створити завдання</button>
+            </div>
+
+            <div class="students-list" id="studentsList">
+                <!-- student rows -->
+            </div>
+
+            <div style="margin-top:10px;">
+                <strong>Надіслати повідомлення класу:</strong>
+                <input type="text" id="classMessageInput" placeholder="Текст повідомлення">
+                <button class="action" onclick="sendClassMessage()">Надіслати як NPC</button>
+            </div>
+
+            <div style="margin-top:10px;">
+                <strong>Класний рейтинг:</strong>
+                <div id="classRanking"></div>
+            </div>
+        </div>
+
+        <div id="teacherTableContainer" style="overflow-x: auto; display:none;"></div>
+        <button class="secondary" onclick="logout()">Вийти</button>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <div class="modal" id="studentProfileModal">
+        <h3 id="profileName">Профіль Учня</h3>
+        <div id="profileStats"></div>
+        <h4>Останні відповіді</h4>
+        <div id="profileHistory" style="max-height:200px; overflow:auto; border-top:1px solid #eee; padding-top:8px;"></div>
+        <h4>Слабкі теми</h4>
+        <div id="profileWeakTopics"></div>
+        <h4>Рекомендації</h4>
+        <div id="profileRecommendations"></div>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+            <select id="teacherGradeSelect" style="width:40%;">
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+                <option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+            </select>
+            <button onclick="applyGradeChange()" class="action" style="width:auto;">Змінити Клас</button>
+            <button onclick="toggleHardcoreForProfile()" class="secondary" style="width:auto;">Тогл Хардкор</button>
+            <button onclick="resetStudentProgress()" class="danger" style="width:auto;">Скинути прогрес</button>
+            <button onclick="blockStudentUI()" class="danger" style="width:auto;">Заблокувати</button>
+        </div>
+        <button style="margin-top:10px;" onclick="closeStudentModal()">Закрити</button>
+    </div>
+
+    <div class="modal" id="assignmentModal">
+        <h3>Створити та роздати завдання</h3>
+        <label>Текст завдання</label>
+        <input type="text" id="assignText">
+        <label>Правильна відповідь (число)</label>
+        <input type="number" id="assignAnswer">
+        <label>Час в секундах (0 - без ліміту)</label>
+        <input type="number" id="assignTime" value="0">
+        <label>Макс спроб</label>
+        <input type="number" id="assignAttempts" value="3">
+        <label>Нагорода (монети)</label>
+        <input type="number" id="assignReward" value="20">
+        <div style="margin-top:8px;">
+            <button class="action" onclick="distributeAssignment()">Роздати класу</button>
+            <button class="secondary" onclick="closeAssignmentModal()">Скасувати</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- 1. ІНІЦІАЛІЗАЦІЯ БАЗИ ДАНИХ ТА ГЛОБАЛЬНІ ЗМІННІ ---
+    let usersDB = JSON.parse(localStorage.getItem('mathCityDB_v6')) || JSON.parse(localStorage.getItem('mathCityDB_v5')) || {};
+    let customLevelsDB = JSON.parse(localStorage.getItem('mathCityLevelsDB')) || [];
+    
+    if (!usersDB['Kira Kuchma']) {
+        usersDB['Kira Kuchma'] = { role: 'teacher' };
+        saveAllData();
+    }
+
+    let currentUser = null;
+    let currentRole = 'student'; 
+    let currentAnswer = 0;
+    let isBossMath = false;
+    let bossHpMax = 0; let bossHpCurrent = 0; /* НОВА ФУНКЦІЯ: HP Боса */
+    let currentAbility = null;
+    
+    let currentViewingCity = null;
+    let activeTool = 'pointer';
+    let tempMapArray = [];
+
+    // new globals for problem meta
+    let currentProblemType = null;
+    let currentProblemText = '';
+    let problemStartTime = 0;
+    
+    /* НОВА ФУНКЦІЯ: Ринок цін */
+    let marketPrices = { wood: 2, stone: 5 };
+
+    const buildingEmojis = {
+        'Парк': '🌳', 'Школа': '🏫', 'Лікарня': '🏥', 
+        'Капібара-Парк': '🦫', 'IT-Офіс': '💻', 'Сонячна станція': '☀️', 
+        'Кібер-Арена': '🎮', 'Хмарочос': '🏙️', 'Космодром': '🚀', 'Дім Гостя': '⛺',
+        'Електростанція': '🏭', 'Поліція': '🚓', 'Пожежна': '🚒', 
+        'Лісопилка': '🪓', 'Шахта': '⛏️', 'Університет': '🎓',
+        'Лабораторія': '🔬', 'Банк': '🏦', 'Комерція': '🏬', 'Математичний ліцей': '🎓➕', 'Еко-завод': '🏭♻️'
+    };
+
+    const shopCatalog = [
+        { name: 'Лісопилка', cost: 40, wood: 0, stone: 0, reqTech: null, desc: 'Дає Дерево 🪵' },
+        { name: 'Шахта', cost: 60, wood: 5, stone: 0, reqTech: null, desc: 'Дає Камінь 🪨' },
+        { name: 'Електростанція', cost: 100, wood: 10, stone: 5, reqTech: null, desc: 'Дає Енергію ⚡' },
+        { name: 'Парк', cost: 30, wood: 2, stone: 0, reqTech: null, desc: '+Екологія' },
+        { name: 'Школа', cost: 60, wood: 15, stone: 5, reqTech: null, desc: 'Відкриває нові типи задач' },
+        { name: 'Комерція', cost: 80, wood: 5, stone: 5, reqTech: null, desc: 'Генерує прибуток' },
+        { name: 'Лабораторія', cost: 100, wood: 20, stone: 10, reqTech: null, desc: 'Генерує очки науки 🧪' },
+        { name: 'Лікарня', cost: 150, wood: 20, stone: 15, reqTech: 'Медицина', desc: 'Рятує від хвороб' },
+        { name: 'Поліція', cost: 120, wood: 10, stone: 10, reqTech: 'Закон', desc: 'Захист від крадіжок (PvP)' },
+        { name: 'Пожежна', cost: 130, wood: 10, stone: 10, reqTech: null, desc: 'Гасить пожежі' },
+        { name: 'Капібара-Парк', cost: 200, wood: 30, stone: 10, reqTech: null, desc: 'Унікально! +Щастя' },
+        { name: 'Банк', cost: 250, wood: 30, stone: 30, reqTech: 'Економіка', desc: 'Більше податків' },
+        { name: 'Університет', cost: 300, wood: 40, stone: 50, reqTech: 'Освіта 2.0', desc: 'МЕГА податки та наука' },
+        { name: 'IT-Офіс', cost: 350, wood: 20, stone: 20, reqTech: 'Кібернетика', desc: 'Робочі місця' },
+        { name: 'Сонячна станція', cost: 500, wood: 10, stone: 30, reqTech: 'Екологія', desc: '+Еко Енергія' },
+        { name: 'Кібер-Арена', cost: 800, wood: 50, stone: 50, reqTech: 'Кібернетика', desc: '+Щастя' },
+        { name: 'Хмарочос', cost: 1200, wood: 100, stone: 100, reqTech: 'Архітектура', desc: '+Популяція' },
+        { name: 'Космодром', cost: 3000, wood: 500, stone: 500, reqTech: 'Космос', desc: 'Перемога у грі!' }
+    ];
+
+    /* НОВА ФУНКЦІЯ: Персонажі NPC */
+    const npcCharacters = [
+        { role: 'Радник Економіки', icon: '🧑‍💼', quotes: ["Спробуйте продати камінь на ринку!", "Податки — основа розвитку.", "Нам потрібен Банк!"] },
+        { role: 'Еколог', icon: '👩‍🌾', quotes: ["Місту бракує парків!", "Сонячна станція врятує повітря.", "Капібари щасливі в чистій воді."] },
+        { role: 'Інженер', icon: '👷', quotes: ["Енергії не вистачає! Будуй станції.", "Апгрейд будинків економить місце.", "Досліджуй нові технології!"] },
+        { role: 'Військовий / Шериф', icon: '👮', quotes: ["Безпека падає, потрібна поліція.", "Будьте обережні з атаками інших мерів.", "Захистіть ресурси!"] }
+    ];
+
+    /* НОВА ФУНКЦІЯ: Сюжетні глави */
+    const storyChapters = [
+        { req: 0, name: "Глава 1: Виживання в пустці" },
+        { req: 20, name: "Глава 2: Перші поселенці" },
+        { req: 50, name: "Глава 3: Ера Індустріалізації" },
+        { req: 100, name: "Глава 4: Сучасний Мегаполіс" },
+        { req: 200, name: "Глава 5: Шлях до Зірок" }
+    ];
+
+    window.onload = function() { 
+        populateTeachersList(); 
+        migrateAllUsers(); // ensure new fields exist for old users
+    };
+
+    function saveAllData() { 
+        localStorage.setItem('mathCityDB_v6', JSON.stringify(usersDB)); 
+        localStorage.setItem('mathCityLevelsDB', JSON.stringify(customLevelsDB));
+    }
+
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        clearMessages();
+        if(screenId !== 'minigameScreen') clearInterval(miniTimerInt);
+        // if teacher viewing dashboard, refresh it
+        if(screenId === 'teacherScreen') updateTeacherDashboard();
+    }
+
+    function clearMessages() {
+        document.querySelectorAll('.message').forEach(m => m.textContent = '');
+        if(document.getElementById('answerInput')) document.getElementById('answerInput').value = '';
+        const mc = document.getElementById('mcChoices'); if(mc) mc.innerHTML = '';
+    }
+
+    // --- MIGRATION / INIT FIELDS ---
+    function initUserFields(u) {
+        if(u.coins === undefined) u.coins = 100;
+        if(u.wood === undefined) u.wood = 10;
+        if(u.stone === undefined) u.stone = 0;
+        if(u.energyProvided === undefined) u.energyProvided = 0;
+        if(u.energyNeeded === undefined) u.energyNeeded = 0;
+        if(u.safety === undefined) u.safety = 100;
+        if(u.inventory === undefined) u.inventory = [];
+        if(u.cityMap === undefined) u.cityMap = new Array(u.mapSize || 144).fill(null);
+        if(u.isPublic === undefined) u.isPublic = true;
+        if(u.joinRequests === undefined) u.joinRequests = [];
+        if(u.residents === undefined) u.residents = [];
+        if(u.population === undefined) u.population = 0;
+        if(u.happiness === undefined) u.happiness = 100;
+        if(u.pollution === undefined) u.pollution = 0;
+        if(u.solved === undefined) u.solved = 0;
+        if(u.questProgress === undefined) u.questProgress = 0;
+        if(u.researchPoints === undefined) u.researchPoints = 0;
+        if(u.unlockedTech === undefined) u.unlockedTech = [];
+        if(u.achievements === undefined) u.achievements = [];
+        if(u.theme === undefined) u.theme = 'default';
+        if(u.hardcore === undefined) u.hardcore = false;
+        if(u.streak === undefined) u.streak = 0;
+        if(u.lastLogin === undefined) u.lastLogin = Date.now();
+        if(u.mapSize === undefined) u.mapSize = 144;
+        if(u.cityTier === undefined) u.cityTier = 'village'; // new tier
+        if(u.specialization === undefined) u.specialization = ''; // eco|industrial|science
+        if(u.food === undefined) u.food = 100; // new resource
+        if(u.comboCount === undefined) u.comboCount = 0;
+        if(u.comboExpires === undefined) u.comboExpires = 0;
+        if(u.lastActions === undefined) u.lastActions = []; // small log for teacher analytics
+        if(u.correctAnswers === undefined) u.correctAnswers = 0;
+        if(u.wrongAnswers === undefined) u.wrongAnswers = 0;
+        if(u.suspiciousCount === undefined) u.suspiciousCount = 0;
+        if(u.blocked === undefined) u.blocked = false;
+        if(u.restrictedTopics === undefined) u.restrictedTopics = []; // topics teacher restricts
+        if(u.assignments === undefined) u.assignments = []; // pending assignments for student
+        if(u.badges === undefined) u.badges = [];
+        if(u.pendingMessages === undefined) u.pendingMessages = []; // messages from teacher to show as NPC
+        if(u.lastActive === undefined) u.lastActive = 0; // timestamp of last action
+        if(u.difficulty === undefined) u.difficulty = 'normal'; // per city difficulty
+    }
+
+    function migrateAllUsers() {
+        for(const [name, data] of Object.entries(usersDB)) {
+            initUserFields(data);
+        }
+        saveAllData();
+    }
+
+    // --- 2. АВТОРИЗАЦІЯ ТА ОНОВЛЕНННЯ СТАТИСТИКИ ---
+    function setRole(role) {
+        currentRole = role;
+        document.getElementById('btnRoleStudent').classList.remove('active-role');
+        document.getElementById('btnRoleTeacher').classList.remove('active-role');
+        if (role === 'student') {
+            document.getElementById('btnRoleStudent').classList.add('active-role');
+            document.getElementById('studentFields').style.display = 'block';
+            populateTeachersList();
+        } else {
+            document.getElementById('btnRoleTeacher').classList.add('active-role');
+            document.getElementById('studentFields').style.display = 'none';
+        }
+    }
+
+    function populateTeachersList() {
+        const select = document.getElementById('teacherSelect');
+        select.innerHTML = '<option value="">-- Оберіть свого вчителя --</option>';
+        for (const [name, data] of Object.entries(usersDB)) {
+            if (data.role === 'teacher') {
+                const option = document.createElement('option');
+                option.value = name; option.textContent = `Вчитель: ${name}`;
+                select.appendChild(option);
+            }
+        }
+    }
+
+    function loginOrRegister() {
+        const username = document.getElementById('usernameInput').value.trim();
+        if (!username) return alert("Введіть ім'я!");
+
+        if (currentRole === 'teacher') {
+            if (!usersDB[username]) { usersDB[username] = { role: 'teacher' }; initUserFields(usersDB[username]); saveAllData(); alert("Акаунт створено!"); }
+            currentUser = username; showTeacherPanel(); switchScreen('teacherScreen');
+        } else {
+            const teacherName = document.getElementById('teacherSelect').value;
+            const grade = parseInt(document.getElementById('gradeInput').value);
+            const isHardcore = document.getElementById('hardcoreMode').checked;
+
+            if (!teacherName && !usersDB[username]) return alert("Оберіть вчителя!");
+
+            if (!usersDB[username]) {
+                usersDB[username] = { 
+                    role: 'student', teacher: teacherName, grade: grade, 
+                    coins: 100, wood: 10, stone: 0, energy: 0, safety: 100,
+                    inventory: [], cityMap: new Array(144).fill(null),
+                    isPublic: true, joinRequests: [], residents: [], 
+                    population: 0, happiness: 100, pollution: 0, solved: 0,
+                    questProgress: 0, isDay: true, 
+                    researchPoints: 0, unlockedTech: [], achievements: [],
+                    theme: 'default', hardcore: isHardcore, streak: 0, lastLogin: Date.now(), mapSize: 144,
+                    cityTier: 'village', specialization: '', food: 100, comboCount: 0, comboExpires: 0, lastActions: [],
+                    correctAnswers:0, wrongAnswers:0, suspiciousCount:0, blocked:false, restrictedTopics:[], assignments:[], badges:[], pendingMessages:[], lastActive:0, difficulty:'normal'
+                };
+                initUserFields(usersDB[username]);
+                saveAllData();
+            } else {
+                // Міграція/ініціалізація старих полів
+                let u = usersDB[username];
+                initUserFields(u);
+            }
+
+            // block check
+            if(usersDB[username].blocked) { alert("Ваш акаунт заблоковано. Зверніться до вчителя."); return; }
+
+            currentUser = username;
+            
+            /* НОВА ФУНКЦІЯ: Щоденний бонус */
+            checkDailyReward();
+            
+            changeTheme(true); // Застосувати тему
+            recalculateCityStats(currentUser);
+            updateMainScreen();
+            switchScreen('mainScreen');
+        }
+    }
+
+    function logout() { currentUser = null; document.getElementById('usernameInput').value = ''; switchScreen('authScreen'); document.body.className=''; }
+
+    function checkDailyReward() {
+        const u = usersDB[currentUser];
+        const now = Date.now();
+        const oneDay = 24 * 60 * 60 * 1000;
+        if (now - u.lastLogin > oneDay) {
+            u.coins += 50; u.wood += 10;
+            alert("🎁 Щоденний бонус: +50💰, +10🪵!");
+            u.lastLogin = now;
+            saveAllData();
+        }
+    }
+
+    // --- 3. ГОЛОВНА: КВЕСТИ, NPC, ЗМІНА ДНЯ, ДОСЯГНЕННЯ ---
+    function updateMainScreen() {
+        const user = usersDB[currentUser];
+        document.getElementById('welcomeText').textContent = `Мер міста: ${currentUser} ${user.hardcore ? '💀' : '🎩'}`;
+        document.getElementById('coinsDisplay').textContent = `💰 ${Math.floor(user.coins)}`;
+        document.getElementById('popDisplay').textContent = `👥 ${user.population}`;
+        document.getElementById('hapDisplay').textContent = `😊 ${user.happiness}%`;
+        
+        let tax = calculateTaxes(user);
+        document.getElementById('taxDisplay').textContent = `💸 Податки: +${tax}/збір`;
+
+        document.getElementById('woodDisplay').textContent = `🪵 Дерево: ${user.wood}`;
+        document.getElementById('stoneDisplay').textContent = `🪨 Камінь: ${user.stone}`;
+        document.getElementById('researchDisplay').textContent = `🧪 Наука: ${user.researchPoints}`;
+        document.getElementById('energyDisplay').textContent = `⚡ Енергія: ${user.energyProvided}/${user.energyNeeded}`;
+        document.getElementById('foodDisplay').textContent = `🍞 Їжа: ${user.food}`;
+        document.getElementById('safetyDisplay').textContent = `🚓 Безпека: ${user.safety}%`;
+
+        document.getElementById('questProgress').textContent = `${user.questProgress}/10`;
+        if(user.questProgress >= 10) { document.getElementById('currentQuest').textContent = "Квест виконано! (Зберіть нагороду)"; }
+
+        /* Сюжет */
+        let currentChap = storyChapters[0].name;
+        for(let i=storyChapters.length-1; i>=0; i--) { if(user.solved >= storyChapters[i].req) { currentChap = storyChapters[i].name; break; } }
+        document.getElementById('storyChapterDisplay').textContent = currentChap;
+
+        /* Tier & specialization */
+        evaluateCityTier(user);
+        document.getElementById('tierBadge').textContent = `Рівень: ${user.cityTier}${user.specialization ? ' • ' + user.specialization : ''}`;
+
+        /* If there are pending teacher messages — show as NPC */
+        if(user.pendingMessages && user.pendingMessages.length > 0) {
+            const m = user.pendingMessages.shift();
+            document.getElementById('npcIcon').textContent = '👩‍🏫';
+            document.getElementById('npcName').textContent = `Вчитель:`;
+            document.getElementById('npcText').textContent = `"${m}"`;
+            saveAllData();
+        } else {
+            /* NPC з ролями */
+            if(Math.random() > 0.3) {
+                const npc = npcCharacters[Math.floor(Math.random() * npcCharacters.length)];
+                document.getElementById('npcIcon').textContent = npc.icon;
+                document.getElementById('npcName').textContent = npc.role + ":";
+                document.getElementById('npcText').textContent = `"${npc.quotes[Math.floor(Math.random() * npc.quotes.length)]}"`;
+            }
+        }
+        
+        checkAchievements(user);
+        populateAchievements();
+        updateComboBanner(user);
+    }
+
+    /* НОВА ФУНКЦІЯ: Досягнення */
+    function checkAchievements(user) {
+        const achs = [
+            { id: 'solve100', text: 'Геній: Вирішити 100 задач', cond: () => user.solved >= 100 },
+            { id: 'pop1000', text: 'Мегаполіс: 1000 жителів', cond: () => user.population >= 1000 },
+            { id: 'rich', text: 'Олігарх: Зібрати 5000 монет', cond: () => user.coins >= 5000 },
+            { id: 'hardcore_survivor', text: 'Виживальник: 50 задач у Хардкорі', cond: () => user.hardcore && user.solved >= 50 },
+            { id: 'secret_capybara', text: 'Друг Капібар: Побудуй 5 Капібара-Парків', cond: () => (user.cityMap.filter(x=>x==='Капібара-Парк').length || 0) >= 5 }
+        ];
+        achs.forEach(a => {
+            if(!user.achievements.includes(a.id) && a.cond()) {
+                user.achievements.push(a.id);
+                user.coins += 200; // Бонус
+                showToast(`🏆 Досягнення: ${a.text} (+200💰)`);
+                saveAllData();
+            }
+        });
+    }
+    function showToast(text) {
+        const t = document.getElementById('achievementToast'); t.textContent = text; t.style.display = 'block';
+        setTimeout(()=>t.style.display='none', 4000);
+    }
+    function populateAchievements() {
+        const ul = document.getElementById('achievementsList'); ul.innerHTML = '';
+        const user = usersDB[currentUser];
+        user.achievements.forEach(a => { ul.innerHTML += `<li>✅ ${a}</li>`; });
+        if(user.achievements.length===0) ul.innerHTML = "<li>Поки немає досягнень.</li>";
+    }
+    function changeTheme(init = false) {
+        const u = usersDB[currentUser];
+        if(!init) { u.theme = document.getElementById('themeSelect').value; saveAllData(); }
+        else { document.getElementById('themeSelect').value = u.theme || 'default'; }
+        
+        document.body.className = u.theme === 'default' ? (u.isDay ? '' : 'night-mode') : `theme-${u.theme}`;
+    }
+
+    function calculateTaxes(user) {
+        let tax = user.population * 2;
+        if(user.happiness < 50) tax = Math.floor(tax / 2);
+        if(!user.isDay && user.theme==='default') tax = Math.floor(tax * 0.8); 
+        const map = user.cityMap || [];
+        if(map.includes('Школа')) tax = Math.floor(tax * 1.2);
+        if(map.includes('Університет')) tax = Math.floor(tax * 1.5);
+        if(map.includes('Банк')) tax = Math.floor(tax * 2.0); /* Банк бонус */
+        if(user.energyProvided < user.energyNeeded) tax = Math.floor(tax / 2);
+
+        // Specialization modifiers
+        if(user.specialization === 'eco') {
+            tax = Math.floor(tax * 0.8); // fewer taxes but happier
+        } else if(user.specialization === 'industrial') {
+            tax = Math.floor(tax * 1.25);
+        } else if(user.specialization === 'science') {
+            tax = Math.floor(tax * 1.05);
+        }
+
+        // Difficulty modifier
+        if(user.difficulty === 'easy') tax = Math.floor(tax * 0.8);
+        if(user.difficulty === 'hard') tax = Math.floor(tax * 1.2);
+        if(user.difficulty === 'cyber') tax = Math.floor(tax * 1.4);
+
+        return tax;
+    }
+
+    // --- 4. БОС-ЗАДАЧІ ТА АДАПТИВНА СКЛАДНІСТЬ ---
+    function generateProblem() {
+        const user = usersDB[currentUser];
+        let problemText = "";
+        isBossMath = false;
+        document.getElementById('bossHpBar').style.display = 'none';
+        document.getElementById('mcChoices').innerHTML = '';
+        
+        const pb = document.getElementById('mathProblem');
+        const btn = document.getElementById('btnAnswer');
+        document.getElementById('labTitle').textContent = "Математична лабораторія 🧠";
+        pb.classList.remove('boss-box');
+        btn.classList.remove('boss');
+        btn.textContent = "Відповісти";
+
+        /* НОВА ФУНКЦІЯ: Бос має HP або спеціальні умови */
+        if (user.solved > 0 && user.solved % 10 === 0 && user.questProgress < 10) {
+            isBossMath = true;
+            document.getElementById('labTitle').textContent = "🔥 БОС-РІВЕНЬ 🔥";
+            pb.classList.add('boss-box');
+            btn.classList.add('boss');
+            btn.textContent = "Атакувати Боса!";
+            
+            if(bossHpCurrent <= 0) { bossHpMax = 3 + Math.floor(user.grade/2); bossHpCurrent = bossHpMax; }
+            document.getElementById('bossHpBar').style.display = 'block';
+            updateBossHp();
+        } else {
+            bossHpCurrent = 0;
+        }
+
+        /* Адаптивна складність: streak */
+        let m = isBossMath ? 2 : 1; 
+        let streakMod = Math.max(1, Math.floor(user.streak / 5)); // Кожні 5 правильних відповідей ускладнюють
+        m += streakMod * 0.5;
+
+        /* НОВА ФУНКЦІЯ: Різні типи задач (якщо побудована школа) */
+        let type = Math.random();
+        let hasSchool = user.cityMap.includes('Школа') || user.cityMap.includes('Математичний ліцей');
+
+        if(hasSchool && type < 0.15 && !isBossMath) {
+            // Multiple-choice small counting
+            let n1 = Math.floor(Math.random()*10)+5; let n2 = Math.floor(Math.random()*5)+2;
+            problemText = `В місті ${n1} капібар. Приїхало ще ${n2}. Скільки всього?`;
+            currentAnswer = n1 + n2;
+            currentProblemType = 'count';
+            generateMCChoices(currentAnswer);
+        } else if(hasSchool && type > 0.85 && !isBossMath && user.grade > 3) {
+            // Знайти X у тексті
+            let n1 = Math.floor(Math.random()*5)+2; let total = n1 * (Math.floor(Math.random()*5)+2);
+            problemText = `Площа заводу ${total}. Ширина ${n1}. Яка довжина?`;
+            currentAnswer = total / n1;
+            currentProblemType = 'area_division';
+            generateMCChoices(currentAnswer);
+        }
+        else {
+            // Стандартна математика для 1-12 класів
+            let grade = parseInt(user.grade);
+            let opRoll = Math.random();
+
+            if (grade === 1) {
+                let n1 = Math.floor(Math.random() * 10 * m) + 1;
+                let n2 = Math.floor(Math.random() * 10 * m) + 1;
+                if (opRoll > 0.5) { problemText = `${n1} + ${n2} = ?`; currentAnswer = n1 + n2; currentProblemType='add'; }
+                else { let max = Math.max(n1, n2); let min = Math.min(n1, n2); problemText = `${max} - ${min} = ?`; currentAnswer = max - min; currentProblemType='sub'; }
+            } else if (grade === 2) {
+                let n1 = Math.floor(Math.random() * 500 * m) + 10;
+                let n2 = Math.floor(Math.random() * 500 * m) + 10;
+                if (opRoll > 0.5) { problemText = `${n1} + ${n2} = ?`; currentAnswer = n1 + n2; currentProblemType='add'; }
+                else { let max = Math.max(n1, n2); let min = Math.min(n1, n2); problemText = `${max} - ${min} = ?`; currentAnswer = max - min; currentProblemType='sub'; }
+            } else if (grade === 3) {
+                if (opRoll < 0.25) { let n1 = Math.floor(Math.random()*100*m)+1, n2 = Math.floor(Math.random()*100*m)+1; problemText = `${n1} + ${n2} = ?`; currentAnswer = n1 + n2; currentProblemType='add'; }
+                else if (opRoll < 0.5) { let n1 = Math.floor(Math.random()*100*m)+1, n2 = Math.floor(Math.random()*100*m)+1; let max = Math.max(n1, n2), min = Math.min(n1, n2); problemText = `${max} - ${min} = ?`; currentAnswer = max - min; currentProblemType='sub'; }
+                else if (opRoll < 0.75) { let n1 = Math.floor(Math.random()*10*m)+2, n2 = Math.floor(Math.random()*10*m)+2; problemText = `${n1} × ${n2} = ?`; currentAnswer = n1 * n2; currentProblemType='mul'; }
+                else { let n1 = Math.floor(Math.random()*10*m)+2, ans = Math.floor(Math.random()*10*m)+2; let prod = n1 * ans; problemText = `${prod} ÷ ${n1} = ?`; currentAnswer = ans; currentProblemType='div'; }
+            } else if (grade === 4) {
+                if (opRoll < 0.33) { let n1 = Math.floor(Math.random()*1000*m)+100, n2 = Math.floor(Math.random()*1000*m)+100; problemText = `${n1} + ${n2} = ?`; currentAnswer = n1 + n2; currentProblemType='add'; }
+                else if (opRoll < 0.66) { let n1 = Math.floor(Math.random()*20*m)+5, n2 = Math.floor(Math.random()*20*m)+5; problemText = `${n1} × ${n2} = ?`; currentAnswer = n1 * n2; currentProblemType='mul'; }
+                else { let x = Math.floor(Math.random()*50*m)+5, a = Math.floor(Math.random()*50*m)+5; problemText = `x + ${a} = ${x+a}. x = ?`; currentAnswer = x; currentProblemType='eq_simple'; }
+            } else if (grade === 5) {
+                let a = Math.floor(Math.random()*8*m)+2, x = Math.floor(Math.random()*10*m)+2; 
+                problemText = `${a}x = ${a*x}. x = ?`; currentAnswer = x; currentProblemType='linear';
+            } else if (grade === 6) {
+                let a = Math.floor(Math.random()*5*m)+2, x = Math.floor(Math.random()*15*m)+2, b = Math.floor(Math.random()*20*m)+5;
+                if(opRoll > 0.5) { problemText = `${a}x + ${b} = ${(a*x)+b}. x = ?`; currentAnswer = x; currentProblemType='linear'; }
+                else { problemText = `${a}x - ${b} = ${(a*x)-b}. x = ?`; currentAnswer = x; currentProblemType='linear'; }
+            } else if (grade === 7) {
+                let x = Math.floor(Math.random()*10*m)+2;
+                let a = Math.floor(Math.random()*5*m)+2;
+                let c = Math.floor(Math.random()*3*m)+1; 
+                let actualA = a + c; 
+                let b = Math.floor(Math.random()*20*m)+2;
+                let d = (actualA * x + b) - (c * x);
+                problemText = `${actualA}x + ${b} = ${c}x + ${d}. x = ?`; currentAnswer = x; currentProblemType='linear';
+            } else if (grade === 8) {
+                let x = Math.floor(Math.random()*12*m)+2;
+                problemText = `x² = ${x*x}. Знайти додатне x = ?`; currentAnswer = x; currentProblemType='quadratic';
+            } else if (grade === 9) {
+                let x1 = Math.floor(Math.random()*10*m)+1;
+                let x2 = Math.floor(Math.random()*5*m)+1;
+                let p = x2 - x1; let q = -x1 * x2;
+                let pStr = p >= 0 ? `+ ${p}x` : `- ${Math.abs(p)}x`;
+                if (p === 0) pStr = ''; else if (p === 1) pStr = `+ x`; else if (p === -1) pStr = `- x`;
+                problemText = `x² ${pStr} - ${Math.abs(q)} = 0. Додатне x = ?`; currentAnswer = x1; currentProblemType='quadratic';
+            } else if (grade === 10) {
+                let base = Math.floor(Math.random()*3)+2; 
+                let x = Math.floor(Math.random()*4*m)+2; 
+                let res = Math.pow(base, x);
+                problemText = `${base}ˣ = ${res}. x = ?`; currentAnswer = x; currentProblemType='expo';
+            } else if (grade === 11) {
+                let base = Math.floor(Math.random()*4)+2; 
+                let ans = Math.floor(Math.random()*3*m)+2; 
+                let arg = Math.pow(base, ans);
+                problemText = `log${base}(${arg}) = x. x = ?`; currentAnswer = ans; currentProblemType='log';
+            } else { // Grade 12
+                if (opRoll > 0.5) {
+                    let a = Math.floor(Math.random()*5*m)+1;
+                    let val = Math.floor(Math.random()*5*m)+1;
+                    problemText = `Якщо f(x) = ${a}x², знайдіть f'(${val})`; currentAnswer = 2 * a * val; currentProblemType='derivative';
+                } else {
+                    let n = Math.floor(Math.random()*3)+4; 
+                    let f = 1; for(let i=1; i<=n; i++) f*=i;
+                    problemText = `${n}! = ?`; currentAnswer = f; currentProblemType='factorial';
+                }
+            }
+
+            // Occasionally provide multiple-choice for faster interaction
+            if(Math.random() < 0.12 && !isBossMath) {
+                generateMCChoices(currentAnswer);
+            }
+        }
+        
+        pb.textContent = problemText;
+        currentProblemText = problemText;
+        problemStartTime = Date.now();
+        document.getElementById('answerInput').value = '';
+        setTimeout(()=>document.getElementById('answerInput').focus(), 100);
+    }
+
+    function generateMCChoices(correct) {
+        const choices = new Set();
+        choices.add(correct);
+        while(choices.size < 3) {
+            let delta = Math.floor(Math.random()*Math.max(3, Math.abs(correct))) + 1;
+            if(Math.random() < 0.5) delta = -delta;
+            choices.add(correct + delta);
+        }
+        const arr = Array.from(choices).sort(()=>Math.random()-0.5);
+        const container = document.getElementById('mcChoices'); container.innerHTML = '';
+        arr.forEach((c, i) => {
+            const id = 'mc_' + i;
+            container.innerHTML += `<label style="display:inline-block; margin-right:10px;"><input type="radio" name="mc" value="${c}" id="${id}"> ${c}</label>`;
+        });
+    }
+
+    function updateBossHp() {
+        const pct = (bossHpCurrent / bossHpMax) * 100;
+        document.getElementById('bossHpFill').style.width = `${pct}%`;
+    }
+
+    function useAbility(type) {
+        const u = usersDB[currentUser]; const msg = document.getElementById('gameMessage');
+        if(type === 'hint') {
+            if(u.coins >= 10) { u.coins -= 10; msg.style.color='blue'; msg.textContent = `Підказка: Відповідь закінчується на ${currentAnswer % 10}`; playSound('hint'); }
+        } else if(type === 'double') {
+            if(u.coins >= 20) { u.coins -= 20; currentAbility = 'double'; msg.style.color='purple'; msg.textContent = `Наступна правильна відповідь дасть x2!`; }
+        }
+        saveAllData(); updateMainScreen();
+    }
+
+    function updateComboBanner(user) {
+        const b = document.getElementById('comboBanner');
+        if(!user) { b.style.display='none'; return; }
+        if(user.comboCount && user.comboCount > 1 && Date.now() < user.comboExpires) {
+            b.textContent = `COMBO x${user.comboCount}`;
+            b.style.display = 'block';
+        } else {
+            b.style.display = 'none';
+        }
+    }
+
+    // WebAudio simple feedback
+    function playSound(type) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            if(type === 'coin') o.frequency.value = 880;
+            else if(type === 'hint') o.frequency.value = 600;
+            else o.frequency.value = 440;
+            g.gain.value = 0.05;
+            o.connect(g); g.connect(ctx.destination);
+            o.start();
+            setTimeout(()=>{ o.stop(); ctx.close(); }, 120);
+        } catch(e){}
+    }
+
+    function checkAnswer() {
+        // If multiple choice selected, use it
+        const mc = document.querySelector('input[name="mc"]:checked');
+        let userAnswer = NaN;
+        if(mc) userAnswer = parseInt(mc.value);
+        else userAnswer = parseInt(document.getElementById('answerInput').value);
+
+        const msg = document.getElementById('gameMessage');
+        const user = usersDB[currentUser];
+        if (isNaN(userAnswer)) return;
+
+        // record action (for teacher analytics)
+        user.lastActions = user.lastActions || [];
+        const now = Date.now();
+        const responseTime = now - (problemStartTime || now);
+        const action = { t: now, answer: userAnswer, correct: userAnswer === currentAnswer, problemText: currentProblemText, type: currentProblemType, responseTime: responseTime };
+        user.lastActions.unshift(action);
+        if(user.lastActions.length > 200) user.lastActions.pop();
+
+        // update lastActive
+        user.lastActive = now;
+
+        if (userAnswer === currentAnswer) {
+            user.streak++;
+            user.correctAnswers = (user.correctAnswers || 0) + 1;
+
+            // combo handling: 10s window
+            if(now < user.comboExpires) {
+                user.comboCount = (user.comboCount || 0) + 1;
+            } else {
+                user.comboCount = 1;
+            }
+            user.comboExpires = now + 10000; // 10s to continue combo
+
+            if(isBossMath) {
+                bossHpCurrent--; updateBossHp();
+                if(bossHpCurrent > 0) {
+                    msg.style.color = 'var(--accent)'; msg.textContent = `⚔️ Удар! Залишилось HP: ${bossHpCurrent}`;
+                    setTimeout(generateProblem, 1000); saveAllData(); updateMainScreen(); notifyTeacherLive(currentUser, action); playSound('coin'); return;
+                }
+            }
+
+            let reward = 15 + (user.grade * 3) + Math.floor(user.happiness / 10);
+            if(isBossMath) reward *= 5; // Більша нагорода за боса
+            if(currentAbility === 'double') { reward *= 2; currentAbility = null; }
+
+            // Combo bonuses
+            if(user.comboCount >= 10) {
+                reward += 300; user.researchPoints += 10; // супер бонус
+                msg.style.color = 'gold';
+                msg.textContent = `🔥 Суперкомбо x${user.comboCount}! +${300}💰 +10🧪`;
+                user.coins += 300;
+                playSound('coin');
+            } else if(user.comboCount >= 5) {
+                reward += 100; user.researchPoints += 3;
+                msg.style.color = 'orange';
+                msg.textContent = `✨ Комбо x${user.comboCount}! +${100}💰 +3🧪`;
+                user.coins += 100;
+                playSound('coin');
+            } else {
+                user.coins += reward;
+                msg.style.color = 'var(--success)'; msg.textContent = `✅ Правильно! +${reward}💰`;
+                playSound('coin');
+            }
+
+            user.solved += 1;
+            
+            /* Очки науки, якщо є лаба */
+            if(user.cityMap.includes('Лабораторія') || user.cityMap.includes('Університет')) {
+                user.researchPoints += 1;
+            }
+
+            if(user.questProgress < 10) user.questProgress++;
+            
+            saveAllData(); updateMainScreen();
+            setTimeout(generateProblem, 1000);
+            notifyTeacherLive(currentUser, action);
+        } else {
+            user.streak = 0;
+            user.comboCount = 0;
+            user.comboExpires = 0;
+            user.wrongAnswers = (user.wrongAnswers || 0) + 1;
+            msg.style.color = 'var(--danger)'; msg.textContent = '❌ Невірно!';
+            /* НОВА ФУНКЦІЯ: Хардкор штраф */
+            if(user.hardcore) {
+                let penalty = Math.floor(user.coins * 0.1); // -10% грошей
+                user.coins -= penalty;
+                msg.textContent += ` (Хардкор: втрачено ${penalty}💰)`;
+                saveAllData(); updateMainScreen();
+            }
+            // suspicious detection: too fast answers
+            if(responseTime < 300) {
+                user.suspiciousCount = (user.suspiciousCount || 0) + 1;
+            }
+            saveAllData();
+            notifyTeacherLive(currentUser, action);
+        }
+        updateComboBanner(user);
+    }
+
+    // --- 5. ВЛАСНІ РІВНІ (Без змін) ---
+    function loadCustomLevels() { document.getElementById('activeCustomLevelArea').style.display = 'none'; document.getElementById('customLevelMessage').textContent = ''; }
+    function createCustomLevel() {
+        const q = document.getElementById('customQuest').value.trim(); const a = parseInt(document.getElementById('customAns').value); const msg = document.getElementById('customLevelMessage');
+        if(!q || isNaN(a)) { msg.style.color='var(--danger)'; msg.textContent="Заповніть всі поля!"; return; }
+        const code = 'LVL-' + Math.floor(1000 + Math.random() * 9000); customLevelsDB.push({ code: code, author: currentUser, quest: q, answer: a }); saveAllData();
+        msg.style.color = 'var(--primary)'; msg.innerHTML = `Створено! КОД: <b>${code}</b>`;
+    }
+    let activeCustomAnswer = null;
+    function playCustomLevel() {
+        const code = document.getElementById('playLevelCode').value.trim().toUpperCase(); const level = customLevelsDB.find(l => l.code === code || l.author.toUpperCase() === code);
+        if(!level) return alert("Не знайдено!");
+        document.getElementById('activeCustomLevelArea').style.display = 'block'; document.getElementById('customLevelProblem').textContent = level.quest; activeCustomAnswer = level.answer;
+    }
+    function checkCustomLevelAnswer() {
+        if(parseInt(document.getElementById('customLevelAnswer').value) === activeCustomAnswer) { usersDB[currentUser].coins += 50; saveAllData(); alert("Правильно! +50💰"); document.getElementById('activeCustomLevelArea').style.display = 'none'; } else alert("Невірно!");
+    }
+
+    // --- 6. МАГАЗИН З ТЕХНОЛОГІЯМИ ---
+    function updateShop() {
+        const user = usersDB[currentUser];
+        document.getElementById('shopCoinsDisplay').textContent = `Бюджет: ${Math.floor(user.coins)}💰 | 🪵${user.wood} | 🪨${user.stone}`;
+        const container = document.getElementById('shopItemsContainer'); container.innerHTML = '';
+        shopCatalog.forEach(item => {
+            const div = document.createElement('div'); div.className = 'shop-item';
+            
+            let isLocked = item.reqTech && !user.unlockedTech.includes(item.reqTech);
+            if(isLocked) div.classList.add('locked-item');
+
+            div.onclick = () => { if(!isLocked) buyItem(item.name, item.cost, item.wood, item.stone); else alert(`Потрібна технологія: ${item.reqTech}`); };
+            
+            let reqs = `${item.cost}💰`;
+            if(item.wood) reqs += ` ${item.wood}🪵`; if(item.stone) reqs += ` ${item.stone}🪨`;
+            let lockMsg = isLocked ? `<br><small style="color:red;">🔒 Потрібно: ${item.reqTech}</small>` : '';
+
+            div.innerHTML = `<div style="font-size:30px;">${buildingEmojis[item.name]}</div><b>${item.name}</b><small>${item.desc}</small>${lockMsg}<div class="cost">${reqs}</div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function buyItem(name, cost, wood, stone) {
+        const user = usersDB[currentUser]; const msg = document.getElementById('shopMessage');
+        if (user.coins >= cost && user.wood >= wood && user.stone >= stone) {
+            user.coins -= cost; user.wood -= wood; user.stone -= stone;
+            if(!user.inventory) user.inventory = []; user.inventory.push(name);
+            saveAllData(); updateShop(); updateMainScreen();
+            msg.style.color = 'var(--success)'; msg.textContent = `Куплено: ${name}!`;
+            playSound('coin');
+        } else { msg.style.color = 'var(--danger)'; msg.textContent = "Недостатньо ресурсів!"; }
+    }
+
+    function buyBuildingUpgrade(fromName, toName, cost) {
+        const u = usersDB[currentUser];
+        if(u.coins < cost) return alert('Недостатньо грошей для апгрейду');
+        // Replace existing buildings on map
+        let replaced = 0;
+        u.cityMap = u.cityMap.map(cell => {
+            if(cell === fromName || (fromName === 'Завод' && cell === 'industrial')) { replaced++; return toName; }
+            return cell;
+        });
+        if(replaced === 0) return alert('Немає відповідних будівель для апгрейду');
+        u.coins -= cost; saveAllData(); updateCityView(); updateMainScreen();
+        alert(`${replaced} будівель(ліч) апгрейдовано до ${toName}`);
+    }
+
+    // --- 7. ПОДАТКИ, ПОГОДА ТА ВИПАДКОВІ ПОДІЇ ---
+    function collectTaxesBtn() {
+        const user = usersDB[currentUser]; const msg = document.getElementById('mainMessage');
+        
+        /* Генерація погоди */
+        let wRoll = Math.random();
+        let wType = "Ясно ☀️"; document.body.classList.remove('weather-rain', 'weather-snow');
+        if(wRoll < 0.2) { wType = "Дощ 🌧️"; document.body.classList.add('weather-rain'); user.happiness = Math.max(0, user.happiness - 10); }
+        else if(wRoll < 0.3) { wType = "Сніг ❄️"; document.body.classList.add('weather-snow'); }
+        document.getElementById('weatherDisplay').textContent = `Погода: ${wType}`;
+
+        recalculateCityStats(currentUser); 
+        
+        let tax = calculateTaxes(user);
+        if(wType.includes("Сніг")) tax = Math.floor(tax * 0.7); // Сніг зменшує податки
+        
+        let woodGain = 0; let stoneGain = 0; let commercialGain = 0;
+        // Calculate resource yields only from buildings that are active and reachable
+        const map = user.cityMap || [];
+        const reachable = computeReachable(map);
+        map.forEach((cell, idx) => {
+            if(!cell) return;
+            // building only works if reachable
+            if(!reachable.has(idx)) return;
+            if(cell === 'Лісопилка') woodGain += 5;
+            if(cell === 'Шахта') stoneGain += 5;
+            if(cell === 'Комерція') commercialGain += 20;
+            if(cell === 'Математичний ліцей') user.researchPoints += 1;
+            if(cell === 'Еко-завод') stoneGain += 3; // eco factories produce less pollution but some stone
+        });
+
+        // Food consumption per collect
+        let foodConsumption = Math.max(1, Math.floor(user.population / 10));
+        user.food = Math.max(0, (user.food || 0) - foodConsumption);
+
+        // If food runs out -> population decline
+        if(user.food <= 0 && user.population > 0) {
+            const loss = Math.max(1, Math.floor(user.population * 0.05));
+            user.population = Math.max(0, user.population - loss);
+            msg.textContent = `⛔ Голод! Втрата населення: -${loss} 👥. `;
+        }
+
+        if(user.questProgress >= 10) {
+            user.coins += 200; user.questProgress = 0; msg.textContent = (msg.textContent || '') + "Бонус за квест: +200💰! ";
+        }
+
+        // Energy shortage: buildings don't work if insufficient energy
+        if(user.energyProvided < user.energyNeeded) {
+            woodGain = 0; stoneGain = 0; commercialGain = 0;
+            tax = Math.floor(tax * 0.5); // fewer taxes when energy shortage
+            msg.textContent = (msg.textContent || '') + "⚡ Енергії не вистачає — будівлі не працюють повністю. ";
+        }
+
+        // Specialization modifiers for yields
+        if(user.specialization === 'industrial') {
+            // industrial gives slightly more stone production
+            stoneGain = Math.floor(stoneGain * 1.3);
+            commercialGain = Math.floor(commercialGain * 1.1);
+        } else if(user.specialization === 'eco') {
+            // eco less coin but more happiness (handled elsewhere)
+            woodGain = Math.floor(woodGain * 1.1);
+            commercialGain = Math.floor(commercialGain * 0.9);
+        } else if(user.specialization === 'science') {
+            // science gives research points bonus
+            user.researchPoints += Math.floor(user.population / 20);
+            commercialGain = Math.floor(commercialGain * 0.8);
+        }
+
+        // Apply commercial profits
+        if(commercialGain > 0) user.coins += commercialGain;
+
+        if(tax > 0 || woodGain > 0 || stoneGain > 0 || commercialGain>0) {
+            user.coins += tax; user.wood += woodGain; user.stone += stoneGain;
+            user.isDay = !user.isDay; 
+            
+            /* Динаміка ринку */
+            marketPrices.wood = Math.floor(Math.random() * 4) + 1; // 1-4
+            marketPrices.stone = Math.floor(Math.random() * 6) + 3; // 3-8
+
+            saveAllData(); updateMainScreen(); changeTheme();
+            msg.style.color = 'var(--success)'; msg.textContent += `Зібрано: +${tax}💰, +${woodGain}🪵, +${stoneGain}🪨${commercialGain? ', +' + commercialGain + '💰 з комерції' : ''}. Настав ${user.isDay ? 'День' : 'Вечір'}`;
+            setTimeout(()=>msg.textContent='', 4000);
+            playSound('coin');
+            
+            if(Math.random() < 0.2) triggerRandomEvent(user);
+        } else {
+            msg.style.color = 'var(--danger)'; msg.textContent = `Місто не працює. Податків 0.`;
+        }
+    }
+
+    function triggerRandomEvent(user) {
+        // Якщо є поліція - захист від деяких подій
+        let hasPolice = user.cityMap.includes('Поліція');
+
+        const events = [
+            { t: "🌪️ Шторм!", d: "Зруйновано 1 будівлю на карті.", action: () => {
+                let built = []; user.cityMap.forEach((v,i) => { if(v && v!=='road') built.push(i); });
+                if(built.length>0) { let target = built[Math.floor(Math.random()*built.length)]; user.cityMap[target] = null; }
+            }},
+            { t: "🎉 Фестиваль Капібар!", d: "Мешканці щасливі. +150💰", action: () => { user.coins += 150; } },
+            { t: "🦠 Вірус!", d: "Потрібна лікарня. Якщо нема: щастя падає.", action: () => {
+                if(!user.cityMap.includes('Лікарня')) user.happiness = Math.max(0, user.happiness - 30);
+            }},
+            { t: "🔥 Пожежа!", d: "Без пожежної згорить дім!", action: () => {
+                if(!user.cityMap.includes('Пожежна')) {
+                    let res = []; user.cityMap.forEach((v,i) => { if(v && v.includes('residential')) res.push(i); });
+                    if(res.length>0) user.cityMap[res[Math.floor(Math.random()*res.length)]] = 'cell-fire'; // Анімація
+                }
+            }},
+            { t: "🦹 Злодії!", d: hasPolice ? "Поліція зупинила грабіжників!" : "Вкрадено 20% budgetу!", action: () => {
+                if(!hasPolice) user.coins = Math.floor(user.coins * 0.8);
+            }},
+            { t: "🏗️ Інвестиція: Парки чи Заводи?", d: "Рішення має наслідки через час.", action: () => {
+                // Present choices to player via modal
+                document.getElementById('eventTitle').textContent = "Інвестиційне рішення";
+                document.getElementById('eventDesc').textContent = "Вкласти бюджет у ПАРК (+щастя) або ЗАВОД (+гроші але більше забруднення)? Оберіть:";
+                const choices = document.getElementById('eventChoices');
+                choices.innerHTML = '';
+                const btnPark = document.createElement('button'); btnPark.className='action'; btnPark.textContent='Інвестувати в Парк (+)';
+                btnPark.onclick = () => { document.getElementById('eventModal').style.display='none'; investChoice(user,'park'); };
+                const btnFactory = document.createElement('button'); btnFactory.className='secondary'; btnFactory.textContent='Інвестувати в Завод (-)';
+                btnFactory.onclick = () => { document.getElementById('eventModal').style.display='none'; investChoice(user,'factory'); };
+                choices.appendChild(btnPark); choices.appendChild(btnFactory);
+                document.getElementById('eventModal').style.display = 'block';
+            }}
+        ];
+        let ev = events[Math.floor(Math.random() * events.length)];
+        if(ev.t !== "🏗️ Інвестиція: Парки чи Заводи?") {
+            ev.action(); saveAllData(); updateMainScreen();
+            document.getElementById('eventTitle').textContent = ev.t;
+            document.getElementById('eventDesc').textContent = ev.d;
+            document.getElementById('eventModal').style.display = 'block';
+        } else {
+            ev.action();
+        }
+    }
+
+    function investChoice(user, choice) {
+        if(choice === 'park') {
+            // immediate cost, delayed effect
+            if(user.coins >= 100) {
+                user.coins -= 100;
+                saveAllData();
+                setTimeout(()=>{ user.happiness = Math.min(100, user.happiness + 25); saveAllData(); updateMainScreen(); alert('Інвестиція в парк принесла +щастя') }, 5000);
+            } else alert('Недостатньо грошей для інвестиції');
+        } else {
+            if(user.coins >= 100) {
+                user.coins -= 100;
+                saveAllData();
+                setTimeout(()=>{ user.coins += 200; user.pollution += 10; saveAllData(); updateMainScreen(); alert('Інвестиція в завод дала прибуток, але підвищила забруднення') }, 5000);
+            } else alert('Недостатньо грошей для інвестиції');
+        }
+    }
+
+    // --- 8. КАРТА ТА ГЛИБОКИЙ UPGRADE ---
+    function updateCityView() {
+        currentViewingCity = currentUser; 
+        document.getElementById('cityMapTitle').textContent = `Моє Місто 🏙️`;
+        document.getElementById('citySettingsAdmin').style.display = 'block';
+        document.getElementById('cityAccessMode').value = usersDB[currentUser].isPublic ? 'public' : 'private';
+        
+        let mapSize = usersDB[currentUser].mapSize || 144;
+        tempMapArray = [...(usersDB[currentUser].cityMap || new Array(mapSize).fill(null))];
+        updateInventoryDropdown(); recalculateCityStats(currentViewingCity); renderSkylineMap();
+        // set specialization select
+        document.getElementById('specializationSelect').value = usersDB[currentUser].specialization || '';
+        document.getElementById('difficultySelect').value = usersDB[currentUser].difficulty || 'normal';
+    }
+
+    function exitCityView() { currentViewingCity = null; switchScreen('mainScreen'); }
+
+    /* НОВА ФУНКЦІЯ: Розширення карти */
+    function expandMap() {
+        const u = usersDB[currentUser];
+        if(u.coins >= 500) {
+            u.coins -= 500;
+            u.mapSize = (u.mapSize || 144) + 24; // +2 рядка
+            let newArr = new Array(u.mapSize).fill(null);
+            for(let i=0; i<u.cityMap.length; i++) newArr[i] = u.cityMap[i];
+            u.cityMap = newArr;
+            saveAllData(); updateCityView();
+            alert("Територію розширено!");
+        } else alert("Потрібно 500💰");
+    }
+
+    function selectTool(toolName, btnElement) {
+        activeTool = toolName;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        if(btnElement) btnElement.classList.add('active');
+        document.getElementById('inventorySelector').style.display = (toolName === 'inventory') ? 'block' : 'none';
+    }
+
+    function updateInventoryDropdown() {
+        const inv = usersDB[currentUser].inventory || []; const sel = document.getElementById('selectedInventoryItem');
+        sel.innerHTML = '<option value="">-- Оберіть будівлю --</option>';
+        inv.forEach((item, idx) => { const opt = document.createElement('option'); opt.value = idx; opt.textContent = `${buildingEmojis[item] || ''} ${item}`; sel.appendChild(opt); });
+    }
+
+    function renderSkylineMap() {
+        const grid = document.getElementById('cityGridMap'); grid.innerHTML = '';
+        const mapSize = tempMapArray.length || 144;
+        // Підлаштовуємо сітку під розмір
+        let cols = 12; let rows = mapSize / cols;
+        grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        grid.style.aspectRatio = `12 / ${rows}`;
+
+        for (let i = 0; i < mapSize; i++) {
+            const cell = document.createElement('div'); cell.className = 'map-cell'; const item = tempMapArray[i];
+            if (item === 'road') { cell.classList.add('cell-road'); cell.textContent = '🛣️'; }
+            else if (item === 'residential') { cell.classList.add('cell-residential'); cell.textContent = '🏠'; }
+            else if (item === 'residential_2') { cell.classList.add('cell-residential-2'); cell.textContent = '🏢'; } 
+            else if (item === 'residential_3') { cell.classList.add('cell-residential-3'); cell.textContent = '🌆'; } 
+            else if (item === 'industrial') { cell.classList.add('cell-industrial'); cell.textContent = '🏭'; }
+            else if (item === 'industrial_2') { cell.classList.add('cell-industrial-2'); cell.textContent = '🏭+'; }
+            else if (item === 'cell-fire') { cell.classList.add('cell-fire'); cell.textContent = '🔥'; }
+            else if (item === 'Комерція') { cell.classList.add('cell-commercial'); cell.textContent = '🏬'; }
+            else if (item) { cell.textContent = buildingEmojis[item] || item; }
+            if((item && item.includes('residential')) && isPolluted(i)) { cell.classList.add('cell-polluted'); }
+            cell.onclick = () => handleCellClick(i, cell); grid.appendChild(cell);
+        }
+    }
+
+    function handleCellClick(index, cellElem) {
+        const msg = document.getElementById('mapMessage'); const user = usersDB[currentUser];
+        if(currentViewingCity !== currentUser) return; 
+
+        if (activeTool === 'pointer') return;
+        if (activeTool === 'bulldozer') {
+            const removed = tempMapArray[index];
+            if(removed === 'cell-fire') tempMapArray[index] = null; // Згасити знесши
+            else if(removed && !['road', 'residential', 'residential_2', 'residential_3', 'industrial', 'industrial_2', 'Дім Гостя', 'Комерція'].includes(removed)) {
+                user.inventory.push(removed); updateInventoryDropdown();
+            }
+            tempMapArray[index] = null;
+        } 
+        else if (activeTool === 'upgrade') {
+            /* НОВА ФУНКЦІЯ: Глибші рівні будівель */
+            if(tempMapArray[index] === 'residential') {
+                if(user.coins >= 30 && user.stone >= 5) { user.coins-=30; user.stone-=5; tempMapArray[index] = 'residential_2'; }
+                else msg.textContent = "Треба 30💰 та 5🪨!";
+            } else if(tempMapArray[index] === 'residential_2') {
+                if(user.coins >= 100 && user.stone >= 20) { user.coins-=100; user.stone-=20; tempMapArray[index] = 'residential_3'; }
+                else msg.textContent = "Треба 100💰 та 20🪨!";
+            } else if(tempMapArray[index] === 'industrial') {
+                if(user.coins >= 80 && user.wood >= 10) { user.coins-=80; user.wood-=10; tempMapArray[index] = 'industrial_2'; }
+                else msg.textContent = "Треба 80💰 та 10🪵!";
+            } else if(tempMapArray[index] === 'Школа') {
+                if(user.coins >= 200) { user.coins-=200; tempMapArray[index] = 'Математичний ліцей'; }
+                else msg.textContent = "Треба 200💰 для ліцею!";
+            }
+        }
+        else if (activeTool === 'road') { if(user.coins >= 5) { user.coins -= 5; tempMapArray[index] = 'road'; } }
+        else if (activeTool === 'residential') { if(user.coins >= 20 && user.wood >= 2) { user.coins -= 20; user.wood -= 2; tempMapArray[index] = 'residential'; } }
+        else if (activeTool === 'commercial') { if(user.coins >= 30) { user.coins -= 30; tempMapArray[index] = 'Комерція'; } }
+        else if (activeTool === 'industrial') { if(user.coins >= 50 && user.stone >= 5) { user.coins -= 50; user.stone -= 5; tempMapArray[index] = 'industrial'; } }
+        else if (activeTool === 'inventory') {
+            const selIdx = document.getElementById('selectedInventoryItem').value;
+            if(selIdx !== "") { tempMapArray[index] = user.inventory[selIdx]; user.inventory.splice(selIdx, 1); updateInventoryDropdown(); document.getElementById('selectedInventoryItem').value = ""; }
+        }
+        
+        // Анімація
+        if(activeTool !== 'pointer' && activeTool !== 'bulldozer' && activeTool !== 'upgrade') {
+            renderSkylineMap(); 
+            document.getElementById('cityGridMap').children[index].classList.add('new-build');
+        } else {
+            renderSkylineMap();
+        }
+        recalculateCityStats(currentUser, tempMapArray);
+    }
+
+    function isPolluted(index) {
+        const cols = 12;
+        const offsets = [-cols-1, -cols, -cols+1, -1, 1, cols-1, cols, cols+1];
+        for(let off of offsets) { 
+            let n = index + off; 
+            if(n >= 0 && n < tempMapArray.length && tempMapArray[n] && tempMapArray[n].includes('industrial')) return true; 
+        }
+        return false;
+    }
+
+    // compute which indices are reachable via roads (BFS starting from all roads)
+    function computeReachable(mapArr) {
+        const reachable = new Set();
+        const cols = 12;
+        const rows = Math.ceil(mapArr.length / cols);
+        const passable = (v) => v !== null; // buildings and roads are passable
+        const q = [];
+        for(let i=0;i<mapArr.length;i++) {
+            if(mapArr[i] === 'road') { reachable.add(i); q.push(i); }
+        }
+        const dirs = [-cols, cols, -1, 1];
+        while(q.length>0) {
+            const cur = q.shift();
+            for(const d of dirs) {
+                const nxt = cur + d;
+                if(nxt < 0 || nxt >= mapArr.length) continue;
+                // prevent wrapping across rows for left/right moves
+                if((d === -1 || d === 1) && Math.floor(cur/cols) !== Math.floor(nxt/cols)) continue;
+                if(!reachable.has(nxt) && passable(mapArr[nxt])) {
+                    reachable.add(nxt);
+                    q.push(nxt);
+                }
+            }
+        }
+        return reachable;
+    }
+
+    function recalculateCityStats(cityOwner, tempArray = null) {
+        const user = usersDB[cityOwner]; const map = tempArray || user.cityMap || [];
+        
+        let pop = 0; let ind = 0; let ecoBonus = 0; let pollutionHits = 0;
+        let powerGen = 0; let powerNeed = 0; let safetyScore = 100; let jobs = 0;
+        let commercialIncome = 0;
+
+        // Compute reachable buildings by road network
+        const reachable = computeReachable(map);
+
+        map.forEach((item, idx) => {
+            // Only count building if it's reachable (it can be isolated)
+            const works = reachable.has(idx) || item === 'road'; // roads themselves are ok
+            if(item === 'residential') { if(works) { pop += 10; powerNeed += 1; if(isPolluted(idx)) pollutionHits++; } }
+            if(item === 'residential_2') { if(works) { pop += 25; powerNeed += 2; if(isPolluted(idx)) pollutionHits+=2; } }
+            if(item === 'residential_3') { if(works) { pop += 60; powerNeed += 4; if(isPolluted(idx)) pollutionHits+=3; } }
+            if(item === 'industrial') { if(works) { ind += 1; powerNeed += 3; jobs += 20; } }
+            if(item === 'industrial_2') { if(works) { ind += 2; powerNeed += 5; jobs += 50; } }
+            if(item === 'Комерція') { if(works) { commercialIncome += 20; jobs += 10; } }
+            if(item === 'IT-Офіс') { if(works) { jobs += 50; powerNeed += 2; } }
+            if(item === 'Парк' || item === 'Капібара-Парк') { if(works) ecoBonus += 1; }
+            if(item === 'Хмарочос') { if(works) { pop += 100; powerNeed += 10; } }
+            if(item === 'Електростанція') { if(works) { powerGen += 20; ind += 1; } }
+            if(item === 'Сонячна станція') { if(works) { powerGen += 10; ecoBonus += 1; } }
+            if(item === 'Поліція') { if(works) { safetyScore += 50; powerNeed += 1; jobs += 5; } }
+            if(item === 'Школа' || item === 'Лікарня' || item === 'Університет' || item === 'Лабораторія' || item === 'Банк' || item === 'Математичний ліцей') { if(works) { jobs += 10; powerNeed += 2; } }
+        });
+
+        // traffic / roads effect: compute road coverage ratio
+        const totalCells = map.length;
+        const roadCount = map.filter(c=>c==='road').length;
+        const roadRatio = roadCount / Math.max(1, totalCells);
+        // If roads are sparse, efficiency drops
+        if(roadRatio < 0.05 && pop > 0) {
+            pop = Math.floor(pop * 0.7); // fewer effective population due to lack of roads
+        } else if (roadRatio < 0.1 && pop > 0) {
+            pop = Math.floor(pop * 0.85);
+        }
+
+        if(pop > 0 && jobs < pop/2) ecoBonus -= 2; 
+        if(pop > 50 && safetyScore === 100) safetyScore = 40; 
+        if(safetyScore > 100) safetyScore = 100;
+
+        let pollution = Math.max(0, (ind * 10) - (ecoBonus * 15));
+        let happiness = 100 - (pollutionHits * 5) - pollution;
+        
+        if(powerGen < powerNeed) happiness -= 20; 
+        if(safetyScore < 50) happiness -= 15; 
+        if(!map.includes('road') && pop > 0) happiness -= 10; 
+
+        // Specialization adjustments to happiness/ pollution
+        if(user.specialization === 'eco') {
+            happiness = Math.min(100, happiness + 10);
+            pollution = Math.max(0, pollution - 10);
+        } else if(user.specialization === 'industrial') {
+            // more pollution
+            pollution = pollution + 10;
+            happiness = Math.max(0, happiness - 5);
+        } else if(user.specialization === 'science') {
+            // happier due to universities etc.
+            happiness = Math.min(100, happiness + 5);
+        }
+
+        if(happiness < 0) happiness = 0; if(happiness > 100) happiness = 100;
+
+        user.population = pop; user.pollution = pollution; user.happiness = happiness;
+        user.energyProvided = powerGen; user.energyNeeded = powerNeed;
+        user.safety = safetyScore;
+
+        // traffic status display
+        const trafficEl = document.getElementById('mapTraffic');
+        if(trafficEl) {
+            if(roadRatio < 0.05) trafficEl.textContent = '🚦 Трафік: Погано';
+            else if(roadRatio < 0.12) trafficEl.textContent = '🚥 Трафік: Середньо';
+            else trafficEl.textContent = '✅ Трафік: ОК';
+        }
+
+        // add commercial gain to coins on recalc (not auto applied; used on collectTaxes)
+        user._lastCommercial = commercialIncome;
+
+        // Evaluate city tier whenever stats are recalculated
+        evaluateCityTier(user);
+
+        if(document.getElementById('cityScreen').classList.contains('active')) {
+            document.getElementById('mapPop').textContent = `👥 ${pop}`;
+            document.getElementById('mapEcology').textContent = `🌳 Еко/Щастя: ${happiness}%`;
+            document.getElementById('mapJobs').textContent = `💼 Робота: ${jobs}/${pop}`;
+        }
+    }
+
+    function saveMap() {
+        if(currentViewingCity) {
+            usersDB[currentViewingCity].cityMap = [...tempMapArray]; saveAllData();
+            document.getElementById('mapMessage').style.color = 'var(--success)'; document.getElementById('mapMessage').textContent = '✅ Карту збережено!'; setTimeout(()=>document.getElementById('mapMessage').textContent='', 2000);
+        }
+    }
+    function changeCityAccess() { usersDB[currentUser].isPublic = (document.getElementById('cityAccessMode').value === 'public'); saveAllData(); }
+    function changeDifficulty() { usersDB[currentUser].difficulty = document.getElementById('difficultySelect').value; saveAllData(); updateCityView(); updateMainScreen(); }
+
+    // --- 9. МЕРЕЖА: ПОДОРОЖІ ТА PVP ---
+    function loadCityList() { renderAdminNetworkPanel(); filterCities(); }
+    function renderAdminNetworkPanel() {
+        const user = usersDB[currentUser]; const panel = document.getElementById('requestsPanel'); panel.style.display = 'block';
+        let reqHtml = ''; if(user.joinRequests && user.joinRequests.length > 0) {
+            user.joinRequests.forEach(reqName => { reqHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; background:white; padding:5px; border-radius:4px;"><span>${reqName} хоче увійти</span><div><button style="width:auto; padding:2px 8px; margin:0;" onclick="handleRequest('${reqName}', true)">✅</button><button class="danger" style="width:auto; padding:2px 8px; margin:0;" onclick="handleRequest('${reqName}', false)">❌</button></div></div>`; });
+        } else { reqHtml = '<small>Немає нових запитів</small>'; } document.getElementById('requestsList').innerHTML = reqHtml;
+        let resHtml = ''; if(user.residents && user.residents.length > 0) {
+            user.residents.forEach(resName => { resHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; background:white; padding:5px; border-radius:4px;"><span>${resName}</span><button class="danger" style="width:auto; padding:2px 8px; margin:0;" onclick="kickUser('${resName}')">Вигнати</button></div>`; });
+        } else { resHtml = '<small>У вас поки немає гостей</small>'; } document.getElementById('residentsList').innerHTML = resHtml;
+    }
+    function handleRequest(guestName, accept) { const user = usersDB[currentUser]; user.joinRequests = user.joinRequests.filter(n => n !== guestName); if(accept) { if(!user.residents) user.residents = []; user.residents.push(guestName); } saveAllData(); renderAdminNetworkPanel(); }
+    function kickUser(guestName) { const user = usersDB[currentUser]; user.residents = user.residents.filter(n => n !== guestName); const idx = user.cityMap ? user.cityMap.indexOf('Дім Гостя') : -1; if(idx > -1) user.cityMap[idx] = null; saveAllData(); renderAdminNetworkPanel(); }
+    
+    function filterCities() {
+        const term = document.getElementById('searchCityInput').value.toLowerCase(); const area = document.getElementById('citiesListArea'); area.innerHTML = '';
+        for(const [name, data] of Object.entries(usersDB)) {
+            if(data.role === 'student' && name !== currentUser) {
+                if(name.toLowerCase().includes(term)) {
+                    const isPub = data.isPublic; const isRes = data.residents && data.residents.includes(currentUser); const isReq = data.joinRequests && data.joinRequests.includes(currentUser);
+                    
+                    /* НОВА ФУНКЦІЯ: PvP Атака */
+                    let attackBtn = `<button class="danger" style="width:auto; margin:0; padding:5px 10px; margin-left:5px;" onclick="pvpAttack('${name}')">⚔️ Атака</button>`;
+                    
+                    let btn = ''; if(isRes) btn = `<button class="action" style="width:auto; margin:0; padding:5px 15px;" onclick="visitCity('${name}')">Увійти</button>`; else if (isPub) btn = `<button style="width:auto; margin:0; padding:5px 15px; background:var(--success);" onclick="visitCity('${name}')">Відвідати</button>`; else if (isReq) btn = `<span style="color:var(--accent); font-weight:bold;">Запит⏳</span>`; else btn = `<button style="width:auto; margin:0; padding:5px 15px; background:var(--danger);" onclick="requestJoin('${name}')">Дозвіл</button>`;
+                    area.innerHTML += `<div class="city-card"><div><b>Мер: ${name}</b><br><span class="badge ${isPub ? 'public' : 'private'}">${isPub ? 'Відкрите' : 'Закрите'}</span> <small>👥 ${data.population || 0}</small></div><div>${btn} ${attackBtn}</div></div>`;
+                }
+            }
+        }
+    }
+
+    /* НОВА ФУНКЦІЯ: PvP Атака (Локальна симуляція) */
+    function pvpAttack(targetName) {
+        const u = usersDB[currentUser];
+        const target = usersDB[targetName];
+        if(u.coins < 50) return alert("Потрібно 50💰 для організації атаки!");
+        u.coins -= 50;
+        
+        // Симуляція бою: Хто має більше вирішених задач + випадковість + оборона будівель
+        let myPower = u.solved + Math.floor(Math.random()*20);
+        let targetPower = target.solved + Math.floor(Math.random()*20);
+        if(target.cityMap.includes('Поліція')) targetPower += 30; // Захист
+        if(target.cityMap.includes('Банк')) targetPower += 15;
+        if(u.cityMap.includes('IT-Офіс')) myPower += 10; // tech advantage
+
+        if(myPower > targetPower) {
+            let steal = Math.min(200, Math.floor(target.coins * 0.15));
+            if(steal > 0) {
+                target.coins -= steal; u.coins += steal;
+                alert(`💥 Перемога! Ви пробили захист мера ${targetName} і забрали ${steal}💰!`);
+            } else alert(`💥 Перемога, але у мера ${targetName} немає грошей!`);
+        } else {
+            alert(`🛡️ Поразка! Місто ${targetName} відбило атаку.`);
+            // penalty for failed raid
+            u.coins = Math.max(0, u.coins - 20);
+        }
+        saveAllData(); filterCities(); updateMainScreen();
+    }
+
+    function visitCity(hostName) { currentViewingCity = hostName; tempMapArray = [...(usersDB[hostName].cityMap || new Array(usersDB[hostName].mapSize || 144).fill(null))]; switchScreen('cityScreen'); document.getElementById('citySettingsAdmin').style.display = 'none'; document.getElementById('buildToolbar').innerHTML = `<button class="tool-btn active" onclick="selectTool('pointer', this)">👆 Тільки Дивитись</button>`; document.getElementById('cityMapTitle').textContent = `Гостюємо: ${hostName} ✈️`; recalculateCityStats(hostName, tempMapArray); renderSkylineMap(); }
+    function requestJoin(hostName) { if(!usersDB[hostName].joinRequests) usersDB[hostName].joinRequests = []; usersDB[hostName].joinRequests.push(currentUser); saveAllData(); filterCities(); document.getElementById('mpMessage').style.color = 'var(--success)'; document.getElementById('mpMessage').textContent = `Запит надіслано!`; }
+
+    // --- 10. РЕЙТИНГ ГРАВЦІВ ---
+    function loadLeaderboard() {
+        let players = [];
+        for(const [name, data] of Object.entries(usersDB)) {
+            if(data.role === 'student') players.push({ name: name, coins: data.coins || 0, pop: data.population || 0, solved: data.solved || 0, hardcore: data.hardcore });
+        }
+        players.sort((a, b) => b.coins - a.coins); 
+        
+        let html = '<tr><th>Місце</th><th>Мер</th><th>💰 Бюджет</th><th>👥 Населення</th><th>✅ Задач</th></tr>';
+        players.forEach((p, idx) => {
+            let medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx+1}.`;
+            let nameTag = p.hardcore ? `<b>${p.name}</b> 💀` : `<b>${p.name}</b>`;
+            html += `<tr><td>${medal}</td><td>${nameTag}</td><td>${Math.floor(p.coins)}</td><td>${p.pop}</td><td>${p.solved}</td></tr>`;
+        });
+        document.getElementById('leaderboardTable').innerHTML = html;
+    }
+
+    // --- 11. ВЧИТЕЛЬ: DASHBOARD + PROFILE + CONTROLS ---
+    function showTeacherPanel() {
+        document.getElementById('teacherWelcomeText').textContent = `Вітаємо, вчителю ${currentUser}!`;
+        document.getElementById('teacherTableContainer').style.display = 'none';
+        updateTeacherDashboard();
+    }
+
+    function updateTeacherDashboard() {
+        const teacher = usersDB[currentUser];
+        // gather class students
+        const students = [];
+        for (const [name, data] of Object.entries(usersDB)) {
+            if (data.role === 'student' && data.teacher === currentUser) {
+                students.push({ name, data });
+            }
+        }
+
+        // summary stats
+        let totalSolved = 0, totalCorrect = 0, totalWrong = 0, totalActive = 0, sumGrades = 0;
+        const now = Date.now();
+        students.forEach(s => {
+            totalSolved += s.data.solved || 0;
+            totalCorrect += s.data.correctAnswers || 0;
+            totalWrong += s.data.wrongAnswers || 0;
+            sumGrades += (s.data.grade || 0);
+            if(s.data.lastActive && now - s.data.lastActive < 1000*60*5) totalActive++;
+        });
+        const avgGrade = students.length ? (sumGrades / students.length).toFixed(1) : 0;
+        const accuracy = (totalCorrect + totalWrong) ? Math.round((totalCorrect / (totalCorrect + totalWrong)) * 100) : 0;
+
+        // render summary cards
+        const summary = document.getElementById('teacherSummary');
+        summary.innerHTML = '';
+        const makeCard = (title, val, sub='') => `<div class="summary-card"><div style="font-size:12px;color:#6B7280">${title}</div><div style="font-weight:bold;font-size:18px">${val}</div><div style="font-size:12px;color:#6B7280">${sub}</div></div>`;
+        summary.innerHTML += makeCard('Учнів в класі', students.length, '');
+        summary.innerHTML += makeCard('Середній клас', avgGrade, '');
+        summary.innerHTML += makeCard('% правильних відповідей', accuracy + '%', '');
+        summary.innerHTML += makeCard('Активних зараз (5м)', totalActive, '');
+        summary.innerHTML += makeCard('Вирішено задач (усього)', totalSolved, '');
+
+        // live activity
+        const live = document.getElementById('liveActivity');
+        live.textContent = `${totalActive} активних`;
+        
+        // students list
+        const list = document.getElementById('studentsList');
+        list.innerHTML = '';
+        students.forEach(s => {
+            const acc = (s.data.correctAnswers + s.data.wrongAnswers) ? Math.round((s.data.correctAnswers / (s.data.correctAnswers + s.data.wrongAnswers)) * 100) : 0;
+            const last = s.data.lastActive ? ((now - s.data.lastActive) < 60000 ? 'зараз' : Math.round((now - s.data.lastActive)/60000)+'м тому') : 'не активно';
+            const row = document.createElement('div');
+            row.className = 'student-row';
+            row.innerHTML = `<div style="flex:1;"><b style="cursor:pointer;color:var(--primary)" onclick="openStudentProfile('${s.name}')">${s.name}</b><br><small>Клас ${s.data.grade} • ${acc}% • ${s.data.solved || 0} задач • ${last}</small></div>
+                <div class="student-actions">
+                    <button onclick="openStudentProfile('${s.name}')">Профіль</button>
+                    <button onclick="giveBadgePrompt('${s.name}')">Бейдж</button>
+                    <button onclick="resetProgressConfirm('${s.name}')">Скинути</button>
+                    <button onclick="blockStudentConfirm('${s.name}')">Блок</button>
+                </div>`;
+            list.appendChild(row);
+        });
+
+        // class ranking: top by solved and by improvement (simple)
+        const rankingDiv = document.getElementById('classRanking');
+        const bySolved = students.slice().sort((a,b)=> (b.data.solved||0)-(a.data.solved||0)).slice(0,5);
+        let rHtml = '<ol>';
+        bySolved.forEach(p => { rHtml += `<li>${p.name} — ${p.data.solved || 0} ✅</li>`; });
+        rHtml += '</ol>';
+        rankingDiv.innerHTML = rHtml;
+
+        // ensure modals hidden
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('studentProfileModal').style.display = 'none';
+        document.getElementById('assignmentModal').style.display = 'none';
+    }
+
+    // Open student profile modal
+    let activeProfileStudent = null;
+    function openStudentProfile(name) {
+        activeProfileStudent = name;
+        const u = usersDB[name];
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('studentProfileModal').style.display = 'block';
+        document.getElementById('profileName').textContent = `Профіль: ${name}`;
+        document.getElementById('profileStats').innerHTML = `
+            <b>Клас:</b> ${u.grade} &nbsp; <b>Рішення:</b> ${u.solved || 0} &nbsp; <b>Правильних:</b> ${u.correctAnswers||0} &nbsp; <b>Помилок:</b> ${u.wrongAnswers||0} &nbsp; <b>Streak:</b> ${u.streak||0}
+            <div style="margin-top:6px;"><b>Підозріла активність:</b> ${u.suspiciousCount || 0} &nbsp; ${u.blocked ? '<span style="color:red">Заблоковано</span>' : ''}</div>
+        `;
+        // history - last 10 actions
+        const hist = (u.lastActions || []).slice(0,10);
+        let histHtml = '<ul style="padding-left:16px;">';
+        hist.forEach(h => {
+            histHtml += `<li>[${new Date(h.t).toLocaleString()}] ${h.problemText ? h.problemText : ''} → <b style="color:${h.correct?'green':'red'}">${h.correct ? 'OK' : 'NO'}</b> (${h.responseTime}ms)</li>`;
+        });
+        histHtml += '</ul>';
+        document.getElementById('profileHistory').innerHTML = histHtml;
+
+        // weak topics: analyze wrong answer types
+        const wrongs = (u.lastActions || []).filter(a => !a.correct && a.type).map(a => a.type);
+        const freq = {};
+        wrongs.forEach(t => freq[t] = (freq[t]||0)+1);
+        const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,5);
+        document.getElementById('profileWeakTopics').innerHTML = sorted.length ? sorted.map(s=>`<div>${s[0]} — ${s[1]}</div>`).join('') : '<div>Немає очевидних слабких тем.</div>';
+
+        // recommendations
+        document.getElementById('profileRecommendations').innerHTML = `<div>${analyzeStudent(u)}</div>`;
+
+        // prepare tools
+        document.getElementById('teacherGradeSelect').value = u.grade || 1;
+    }
+
+    function closeStudentModal() {
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('studentProfileModal').style.display = 'none';
+        activeProfileStudent = null;
+    }
+
+    function applyGradeChange() {
+        if(!activeProfileStudent) return;
+        const newGrade = parseInt(document.getElementById('teacherGradeSelect').value);
+        usersDB[activeProfileStudent].grade = newGrade;
+        saveAllData();
+        updateTeacherDashboard();
+        alert('Клас змінено');
+    }
+
+    function toggleHardcoreForProfile() {
+        if(!activeProfileStudent) return;
+        const u = usersDB[activeProfileStudent];
+        u.hardcore = !u.hardcore;
+        saveAllData(); updateTeacherDashboard();
+        alert(`Хардкор для ${activeProfileStudent} тепер ${u.hardcore ? 'Увімк.' : 'Вимк.'}`);
+    }
+
+    function resetStudentProgress() {
+        if(!activeProfileStudent) return;
+        const u = usersDB[activeProfileStudent];
+        u.solved = 0; u.correctAnswers = 0; u.wrongAnswers = 0; u.streak = 0; u.lastActions = []; u.suspiciousCount = 0;
+        saveAllData(); updateTeacherDashboard(); closeStudentModal();
+        alert('Прогрес скинуто');
+    }
+
+    function blockStudentUI() {
+        if(!activeProfileStudent) return;
+        const u = usersDB[activeProfileStudent];
+        u.blocked = true;
+        saveAllData(); updateTeacherDashboard(); closeStudentModal();
+        alert(`${activeProfileStudent} заблоковано`);
+    }
+
+    function resetProgressConfirm(name) {
+        if(confirm(`Скинути прогрес у ${name}?`)) {
+            const u = usersDB[name];
+            u.solved = 0; u.correctAnswers = 0; u.wrongAnswers = 0; u.streak = 0; u.lastActions=[]; u.suspiciousCount=0;
+            saveAllData(); updateTeacherDashboard();
+            alert('Скинуто');
+        }
+    }
+    function blockStudentConfirm(name) {
+        if(confirm(`Заблокувати ${name}?`)) {
+            usersDB[name].blocked = true; saveAllData(); updateTeacherDashboard(); alert('Заблоковано');
+        }
+    }
+
+    function giveBadgePrompt(name) {
+        const badge = prompt(`Який бейдж дати ${name}? (наприклад: "Молодець")`);
+        if(badge) {
+            usersDB[name].badges.push(badge);
+            saveAllData(); updateTeacherDashboard(); alert('Бейдж додано');
+        }
+    }
+
+    // Assignments: teacher modal
+    function openAssignmentModal() {
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('assignmentModal').style.display = 'block';
+    }
+    function closeAssignmentModal() {
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('assignmentModal').style.display = 'none';
+    }
+    function distributeAssignment() {
+        const text = document.getElementById('assignText').value.trim();
+        const answer = parseInt(document.getElementById('assignAnswer').value);
+        const time = parseInt(document.getElementById('assignTime').value) || 0;
+        const attempts = parseInt(document.getElementById('assignAttempts').value) || 3;
+        const reward = parseInt(document.getElementById('assignReward').value) || 0;
+        if(!text || isNaN(answer)) return alert('Заповніть текст і відповідь');
+        for(const [name, data] of Object.entries(usersDB)) {
+            if(data.role==='student' && data.teacher === currentUser) {
+                data.assignments = data.assignments || [];
+                data.assignments.push({ text, answer, time, attempts, reward, from: currentUser, created: Date.now(), done:false, tries:0 });
+            }
+        }
+        saveAllData(); closeAssignmentModal(); updateTeacherDashboard();
+        alert('Завдання роздано класу');
+    }
+
+    // Teacher can send class message that appears as NPC for students
+    function sendClassMessage() {
+        const txt = document.getElementById('classMessageInput').value.trim();
+        if(!txt) return alert('Введіть повідомлення');
+        for(const [name, data] of Object.entries(usersDB)) {
+            if(data.role==='student' && data.teacher === currentUser) {
+                data.pendingMessages = data.pendingMessages || [];
+                data.pendingMessages.push(txt);
+            }
+        }
+        saveAllData();
+        alert('Повідомлення надіслано в гру як NPC');
+        document.getElementById('classMessageInput').value = '';
+    }
+
+    // Teacher export CSV of stats
+    function exportClassCSV() {
+        const rows = [['name,grade,solved,correct,wrong,accuracy,lastActive,suspicious,badges']];
+        for(const [name, data] of Object.entries(usersDB)) {
+            if(data.role==='student' && data.teacher === currentUser) {
+                const correct = data.correctAnswers || 0;
+                const wrong = data.wrongAnswers || 0;
+                const accuracy = (correct+wrong) ? Math.round((correct/(correct+wrong))*100) : 0;
+                const last = data.lastActive ? new Date(data.lastActive).toISOString() : '';
+                const badges = (data.badges || []).join('|');
+                rows.push([`${name},${data.grade||0},${data.solved||0},${correct},${wrong},${accuracy}%,${last},${data.suspiciousCount||0},"${badges}"`]);
+            }
+        }
+        const csv = rows.join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `class-${currentUser}.csv`; a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // Analyze student for recommendations
+    function analyzeStudent(u) {
+        let rec = [];
+        const correct = u.correctAnswers || 0;
+        const wrong = u.wrongAnswers || 0;
+        const accuracy = (correct+wrong) ? (correct/(correct+wrong)) : 1;
+        if(accuracy < 0.6) rec.push('Рекомендувати полегшені задачі (зосередитись на базі)');
+        if(u.suspiciousCount > 5) rec.push('Перевірити підозрілу активність');
+        if((u.lastActions||[]).length > 0) {
+            // recommend topics based on wrong answers
+            const wrongs = (u.lastActions||[]).filter(a => !a.correct && a.type).map(a => a.type);
+            const freq = {};
+            wrongs.forEach(t => freq[t] = (freq[t]||0)+1);
+            const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,2).map(s=>s[0]);
+            if(sorted.length) rec.push('Зосередитися на: ' + sorted.join(', '));
+        }
+        if(rec.length===0) return 'Все добре — продовжуйте в тому ж дусі!';
+        return rec.map(r=>`• ${r}`).join('<br>');
+    }
+
+    // real-time like notify (within same session)
+    function notifyTeacherOfEvent(eventText) {
+        // placeholder for future websocket integration
+        console.log('Teacher notify:', eventText);
+        updateTeacherDashboard();
+    }
+
+    // notify teacher dashboard (if teacher active) about live event
+    function notifyTeacherLive(studentName, action) {
+        if (!currentUser) return;
+        // If a teacher is currently viewing dashboard, refresh
+        // We can't push to other browser tabs, but within same session update UI
+        if (document.getElementById('teacherScreen').classList.contains('active')) {
+            updateTeacherDashboard();
+        }
+    }
+
+    // ensure teacher dashboard refresh periodically when open
+    setInterval(()=> { if(document.getElementById('teacherScreen').classList.contains('active')) updateTeacherDashboard(); }, 5000);
+
+    // --- rest (market, research, minigame, tier/specialization helpers) are already implemented above and used ---
+    function evaluateCityTier(user) {
+        // determine tier from population and solved and some special buildings
+        const pop = user.population || 0;
+        const solved = user.solved || 0;
+        let tier = 'village';
+        if(pop >= 1000 || solved >= 200) tier = 'cyber-city';
+        else if(pop >= 200 || solved >= 50) tier = 'city';
+        else if(pop >= 50 || solved >= 20) tier = 'town';
+        else tier = 'village';
+        // friendly labels
+        let label = tier === 'village' ? 'Село' : tier === 'town' ? 'Місто' : tier === 'city' ? 'Мегаполіс' : 'Кібер-місто';
+        user.cityTier = label;
+    }
+</script>
+</body>
+</html>
